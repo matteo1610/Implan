@@ -6,15 +6,15 @@ import parser.gen.ImpLanParser.*;
 import java.util.ArrayList;
 import java.util.List;
 
-public class ImpLanVisitorImpl extends ImpLanBaseVisitor<Node> {
+public class ImpLanBaseVisitorImpl extends ImpLanBaseVisitor<Node> {
 
     @Override
     public Node visitProg(ProgContext ctx) {
-        List<Node> decs = new ArrayList<>();
+        List<Node> decls = new ArrayList<>();
         List<Node> stms = new ArrayList<>();
 
         for (var decCtx : ctx.dec()) {
-            decs.add(visit(decCtx));
+            decls.add(visit(decCtx));
         }
 
         for (var stmCtx : ctx.stm()) {
@@ -23,7 +23,7 @@ public class ImpLanVisitorImpl extends ImpLanBaseVisitor<Node> {
 
         Node retExp = visit(ctx.exp());
 
-        return new ProgNode(decs, stms, retExp);
+        return new ProgNode(decls, stms, retExp);
     }
 
     @Override

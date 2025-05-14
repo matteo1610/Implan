@@ -1,4 +1,4 @@
-import ast.ImpLanVisitorImpl;
+import ast.ImpLanBaseVisitorImpl;
 import ast.Node;
 import org.antlr.v4.runtime.CharStream;
 import org.antlr.v4.runtime.CharStreams;
@@ -26,7 +26,7 @@ public class Main {
         System.out.println(tree.toStringTree(parser));
 
         // AST Construction
-        ImpLanVisitorImpl visitor = new ImpLanVisitorImpl();
+        ImpLanBaseVisitorImpl visitor = new ImpLanBaseVisitorImpl();
         Node ast = visitor.visit(tree);
         System.out.println(" --- AST --- ");
         System.out.println(ast.toPrint(""));
