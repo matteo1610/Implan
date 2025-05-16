@@ -3,12 +3,12 @@ package ast;
 //import semanticanalysis.SemanticError;
 //import semanticanalysis.SymbolTable;
 
-import java.util.List;
+import ast.type.Type;
 
-public abstract class Node {
-    public abstract Type typeCheck();
-    public abstract String codeGeneration();
+public interface Node {
+    Type typeCheck();
+    String codeGeneration();
 //    public abstract List<SemanticError> checkSemantics(SymbolTable st);
-    public abstract String toPrint(String indent);
+    String toPrint(String indent);
 }
 

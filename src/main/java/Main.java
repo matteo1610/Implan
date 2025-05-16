@@ -1,4 +1,4 @@
-import ast.ImpLanBaseVisitorImpl;
+import ast.ImpLanVisitorImpl;
 import ast.Node;
 import org.antlr.v4.runtime.CharStream;
 import org.antlr.v4.runtime.CharStreams;
@@ -15,7 +15,7 @@ public class Main {
     }
 
     private static void testExecution() throws IOException {
-        CharStream input = CharStreams.fromFileName("testBase.implan");
+        CharStream input = CharStreams.fromFileName("test.implan");
         ImpLanLexer lexer = new ImpLanLexer(input);
         CommonTokenStream tokens = new CommonTokenStream(lexer);
         ImpLanParser parser = new ImpLanParser(tokens);
@@ -26,9 +26,9 @@ public class Main {
         System.out.println(tree.toStringTree(parser));
 
         // AST Construction
-        ImpLanBaseVisitorImpl visitor = new ImpLanBaseVisitorImpl();
+        ImpLanVisitorImpl visitor = new ImpLanVisitorImpl();
         Node ast = visitor.visit(tree);
-        System.out.println(" --- AST --- ");
+        System.out.println("\n --- AST --- ");
         System.out.println(ast.toPrint(""));
     }
 }

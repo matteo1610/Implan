@@ -4,41 +4,43 @@ grammar ImpLan;
  * PARSER RULES
  *------------------------------------------------------------------*/
 
-//
 prog   : '{' dec* stm* exp '}'
        ;
 
-dec    : type ID '=' exp ';'    #varDec
-        | type ID '(' ( param ( ',' param)* )? ')' '{' dec* (exp | stm+ exp?) '}'   #funDec
+dec    : type ID '=' exp ';'                                                                                    #varDec
+       | type ID '(' ( param ( ',' param)* )? ')' '{' decs+=dec* (singleExp= exp | stms+=stm+ retExp=exp?) '}'  #funDec
        ;
 
 param  : type ID ;
 
 type   : 'int'
-        | 'bool'
-        | 'void'
+       | 'bool'
+       | 'void'
        ;
 
-stm     : ID '=' exp ';'                        #stmAssign
-        | ID '(' (exp (',' exp)* )? ')' ';'     #stmFunCall
-        | 'if' '(' exp ')' stm 'else' stm       #stmIfElse
-        | 'if' '(' exp ')' stm                  #stmIF
-        | 'while' '(' exp ')' stm               #stmWhile
-        | '{' dec* stm+ '}'                     #stmBlock
+stm    : ID '=' exp ';'                        #stmAssign
+       | ID '(' (exp (',' exp)* )? ')' ';'     #stmFunCall
+       | 'if' '(' exp ')' stm 'else' stm       #stmIfElse
+       | 'if' '(' exp ')' stm                  #stmIF
+       | 'while' '(' exp ')' stm               #stmWhile
+       | '{' dec* stm+ '}'                     #stmBlock
        ;
 
-exp    :  (minus='-' | plus='+' | not='!') exp                                  #expSingle
-        | left=exp (mul='*' | div='/') right=exp                                #expMul
-        | left=exp (plus='+' | minus='-') right=exp                             #expSum
-        | left=exp (g='>' | l='<' | ge='>=' | le='<=') right=exp                #expComp
-        | left=exp (eq='==' | neq='!=') right=exp                               #expEq
-        | left=exp '&&' right=exp                                               #expAnd
-        | left=exp '||' right=exp                                               #expOr
-        | '(' exp ')'                                                           #expPar
-        | 'if' '(' guard=exp ')' (thenExp=exp | thenBlock='{' dec* stm+ exp '}')
-            'else' (elseExp=exp | elseBlock='{' dec* stm+ exp '}')              #expIfElse
-        | NUM #expNum| 'true' #expTrue| 'false' #expFalse
-        | ID  #expId| ID '(' (exp (',' exp)* )? ')'                             #expFunCall
+exp    : op=('-' | '+' | '!') exp                                                                      #expSingle
+       | left=exp op=('*' | '/') right=exp                                                             #expMul
+       | left=exp op=('+' | '-') right=exp                                                             #expSum
+       | left=exp op=('>' | '<' | '>=' | '<=') right=exp                                               #expComp
+       | left=exp op=( '==' | '!=') right=exp                                                          #expEq
+       | left=exp op='&&' right=exp                                                                    #expAnd
+       | left=exp op='||' right=exp                                                                    #expOr
+       | '(' exp ')'                                                                                   #expPar
+       | 'if' '(' guard=exp ')' (thenExp=exp | '{' thenDecs+=dec* thenStms+=stm+ thenRet=exp '}')
+         'else' (elseExp=exp | '{' elseDecs+=dec* elseStms+=stm+ elseRet=exp '}')                      #expIfElse
+       | NUM                                                                                           #expNum
+       | 'true'                                                                                        #expTrue
+       | 'false'                                                                                       #expFalse
+       | ID                                                                                            #expId
+       | ID '(' (exp (',' exp)* )? ')'                                                                 #expFunCall
        ;
 
 /*------------------------------------------------------------------

@@ -1,7 +1,9 @@
-package ast;
+package ast.type;
 
-public class Type extends Node {
+import ast.Node;
 
+public abstract class Type implements Node {
+    // TODO: per gestire il type check potrebbe essere utile creare un metodo di confronti tra tipi isEqual
     @Override
     public Type typeCheck() {
         return this;

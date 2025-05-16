@@ -1,0 +1,38 @@
+{
+    int global = 1 ;
+
+    int add(int a, int b) {
+        a + b
+    }
+
+    int mulThenAdd(int x, int y) {
+        int mult(int m, int n) {
+            m * n
+        }
+        int temp = mult(x, y) ;
+        temp + global
+    }
+
+    void countDown(int n) {
+        if (n > 0) {
+            global = global + 1 ;
+            countDown(n - 1) ;
+        } else {
+            global = global - 1 ;
+        }
+    }
+
+    int result = mulThenAdd(2, 3) ;
+
+        int test = 0 ;
+
+        while (test < 3) {
+            test = test + 1 ;
+        }
+
+        if (!false) {
+            test = -test ;
+        }
+
+    countDown(3)
+}

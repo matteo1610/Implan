@@ -1,24 +1,37 @@
 package ast;
 
-import java.util.ArrayList;
+import ast.dec.DecNode;
+import ast.stm.StmNode;
+import ast.type.Type;
+
 import java.util.List;
 
-public class ProgNode extends Node {
-    private final List<Node> decls;
-    private final List<Node> stms;
+public class ProgNode implements Node {
+    private final List<DecNode> decs;
+    private final List<StmNode> stms;
     private final Node retExp;
 
-    public ProgNode(List<Node> decls, List<Node> stms, Node retExp) {
-        this.decls = decls;
+    public ProgNode(List<DecNode> decs, List<StmNode> stms, Node retExp) {
+        this.decs = decs;
         this.stms = stms;
         this.retExp = retExp;
     }
 
+    public List<DecNode> getDecs() {
+        return decs;
+    }
+
+    public List<StmNode> getStms() {
+        return stms;
+    }
+
+    public Node getRetExp() {
+        return retExp;
+    }
+
     @Override
     public Type typeCheck() {
-        for (Node d : decls) d.typeCheck();
-        for (Node s : stms) s.typeCheck();
-        return retExp.typeCheck();
+        return null;
     }
 
     @Override
@@ -28,10 +41,9 @@ public class ProgNode extends Node {
 
     @Override
     public String toPrint(String indent) {
-        StringBuilder sb = new StringBuilder(indent + "Prog\n");
-        for (Node d : decls) sb.append(d.toPrint(indent + "  "));
-        for (Node s : stms) sb.append(s.toPrint(indent + "  "));
-        sb.append(retExp.toPrint(indent + "  "));
-        return sb.toString();
+        return indent + "Prog\n" +
+                decs.stream().map(d -> d.toPrint(indent + "  ")).reduce("", String::concat) +
+                stms.stream().map(s -> s.toPrint(indent + "  ")).reduce("", String::concat) +
+                retExp.toPrint(indent + "  ");
     }
 }
