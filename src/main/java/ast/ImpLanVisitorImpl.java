@@ -37,6 +37,7 @@ public class ImpLanVisitorImpl extends ImpLanBaseVisitor<Node> {
     @Override
     public Node visitFunDec(FunDecContext ctx) {
         String id = ctx.ID().getText();
+        //Dovrebbe essere ArrowType?
         Type returnType = (Type) visit(ctx.type());
         List<ParamNode> params = extractParams(ctx);
         List<DecNode> localDecs = ctx.decs.stream().map(d -> (DecNode) visit(d)).toList();

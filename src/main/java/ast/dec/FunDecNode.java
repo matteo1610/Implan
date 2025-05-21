@@ -61,8 +61,8 @@ public class FunDecNode extends DecNode {
 
     @Override
     public String toPrint(String indent) {
-        return indent + "FunDecNode " + id + "\n" +
-                returnType.toPrint(indent + "  ") +
+        return indent + "FunDecNode " + id + " : " +
+                returnType.toPrint( "") +
                 params.stream().map(p -> p.toPrint(indent + "  ")).reduce("", String::concat) +
                 localDecs.stream().map(d -> d.toPrint(indent + "  ")).reduce("", String::concat) +
                 bodyStms.stream().map(s -> s.toPrint(indent + "  ")).reduce("", String::concat) +
