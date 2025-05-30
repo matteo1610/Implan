@@ -18,8 +18,8 @@ public class ImpLanVisitorImpl extends ImpLanBaseVisitor<Node> {
 
     @Override
     public Node visitProg(ProgContext ctx) {
-        List<DecNode> decs = ctx.dec().stream().map(d -> (DecNode) visit(d)).toList();
-        List<StmNode> stms = ctx.stm().stream().map(s -> (StmNode) visit(s)).toList();
+        List<DecNode> decs = extractDecs(ctx.dec());
+        List<StmNode> stms = extractStms(ctx.stm());
         Node retExp = visit(ctx.exp());
 
         return new ProgNode(decs, stms, retExp);
@@ -37,24 +37,13 @@ public class ImpLanVisitorImpl extends ImpLanBaseVisitor<Node> {
     @Override
     public Node visitFunDec(FunDecContext ctx) {
         String id = ctx.ID().getText();
-        //Dovrebbe essere ArrowType?
         Type returnType = (Type) visit(ctx.type());
-        List<ParamNode> params = extractParams(ctx);
-        List<DecNode> localDecs = ctx.decs.stream().map(d -> (DecNode) visit(d)).toList();
-        List<StmNode> bodyStms = extractStms(ctx);
+        List<ParamNode> params = extractParams(ctx.param());
+        List<DecNode> localDecs = extractDecs(ctx.decs);
+        List<StmNode> bodyStms = extractStms(ctx.stms);
         ExpNode retExp = extractReturnExp(ctx);
 
         return new FunDecNode(id, returnType, params, localDecs, bodyStms, retExp);
-    }
-
-    private List<ParamNode> extractParams(FunDecContext ctx) {
-        if (ctx.param() == null) return List.of();
-        return ctx.param().stream().map(p -> (ParamNode) visit(p)).toList();
-    }
-
-    private List<StmNode> extractStms(FunDecContext ctx) {
-        if (ctx.stms == null) return List.of();
-        return ctx.stms.stream().map(s -> (StmNode) visit(s)).toList();
     }
 
     private ExpNode extractReturnExp(FunDecContext ctx) {
@@ -95,7 +84,7 @@ public class ImpLanVisitorImpl extends ImpLanBaseVisitor<Node> {
     @Override
     public Node visitStmFunCall(StmFunCallContext ctx) {
         String id = ctx.ID().getText();
-        List<ExpNode> args = ctx.exp().stream().map(e -> (ExpNode) visit(e)).toList();
+        List<ExpNode> args = extractExps(ctx.exp());
 
         return new FunCallNode(id, args);
     }
@@ -127,8 +116,8 @@ public class ImpLanVisitorImpl extends ImpLanBaseVisitor<Node> {
 
     @Override
     public Node visitStmBlock(StmBlockContext ctx) {
-        List<DecNode> decs = ctx.dec().stream().map(d -> (DecNode) visit(d)).toList();
-        List<StmNode> stms = ctx.stm().stream().map(s -> (StmNode) visit(s)).toList();
+        List<DecNode> decs = extractDecs(ctx.dec());
+        List<StmNode> stms = extractStms(ctx.stm());
 
         return new BlockNode(decs, stms);
     }
@@ -224,8 +213,8 @@ public class ImpLanVisitorImpl extends ImpLanBaseVisitor<Node> {
     }
 
     private BlockNode buildBlock(List<DecContext> decs, List<StmContext> stms, ExpContext ret) {
-        List<DecNode> decNodes = decs.stream().map(d -> (DecNode) visit(d)).toList();
-        List<StmNode> stmNodes = stms.stream().map(s -> (StmNode) visit(s)).toList();
+        List<DecNode> decNodes = extractDecs(decs);
+        List<StmNode> stmNodes = extractStms(stms);
         ExpNode retExp = (ExpNode) visit(ret);
 
         return new BlockNode(decNodes, stmNodes, retExp);
@@ -254,8 +243,36 @@ public class ImpLanVisitorImpl extends ImpLanBaseVisitor<Node> {
     @Override
     public Node visitExpFunCall(ExpFunCallContext ctx) {
         String id = ctx.ID().getText();
-        List<ExpNode> args = ctx.exp().stream().map(e -> (ExpNode) visit(e)).toList();
+        List<ExpNode> args = extractExps(ctx.exp());
 
         return new FunCallExpNode(id, args);
+    }
+
+    private List<DecNode> extractDecs(List<DecContext> decs) {
+        if (decs == null) {
+            return List.of();
+        }
+        return decs.stream().map(d -> (DecNode) visit(d)).toList();
+    }
+
+    private List<StmNode> extractStms(List<StmContext> stms) {
+        if (stms == null) {
+            return List.of();
+        }
+        return stms.stream().map(s -> (StmNode) visit(s)).toList();
+    }
+
+    private List<ParamNode> extractParams(List<ParamContext> params) {
+        if (params == null) {
+            return List.of();
+        }
+        return params.stream().map(p -> (ParamNode) visit(p)).toList();
+    }
+
+    private List<ExpNode> extractExps(List<ExpContext> exps) {
+        if (exps == null) {
+            return List.of();
+        }
+        return exps.stream().map(e -> (ExpNode) visit(e)).toList();
     }
 }

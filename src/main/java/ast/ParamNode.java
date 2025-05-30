@@ -1,11 +1,14 @@
 package ast;
 
 import ast.type.Type;
+import semanticAnalysis.SemanticError;
+import semanticAnalysis.SymbolTable;
+
+import java.util.List;
 
 public class ParamNode implements Node {
     private final String id;
     private final Type type;
-    // TODO: nella fase semantica potremmo aver bisogno di offset e nestingLevel
 
     public ParamNode(String id, Type type) {
         this.id = id;
@@ -21,8 +24,13 @@ public class ParamNode implements Node {
     }
 
     @Override
-    public Type typeCheck() {
-        return null;
+    public Type typeCheck(SymbolTable symbolTable) {
+        return type;
+    }
+
+    @Override
+    public List<SemanticError> checkSemantics(SymbolTable st) {
+        return List.of();
     }
 
     @Override

@@ -1,7 +1,14 @@
 package ast.stm;
 
 import ast.exp.ExpNode;
+import ast.type.ErrorType;
 import ast.type.Type;
+import ast.type.VoidType;
+import semanticAnalysis.SemanticError;
+import semanticAnalysis.SymbolTableEntry;
+import semanticAnalysis.SymbolTable;
+
+import java.util.List;
 
 public class AssignNode extends StmNode {
     private final String id;
@@ -12,17 +19,23 @@ public class AssignNode extends StmNode {
         this.exp = exp;
     }
 
-    public String getId() {
-        return id;
-    }
+    @Override
+    public Type typeCheck(SymbolTable symbolTable) {
+        SymbolTableEntry entry = symbolTable.lookup(id);
+        if (entry == null || entry.isFunction()) {
+            return new ErrorType(); // Variable isn't found or is a function
+        }
 
-    public ExpNode getExp() {
-        return exp;
+        Type expType = exp.typeCheck(symbolTable);
+        if (!entry.type().equals(expType)) {
+            return new ErrorType(); // Type mismatch
+        }
+        return new VoidType();
     }
 
     @Override
-    public Type typeCheck() {
-        return null;
+    public List<SemanticError> checkSemantics(SymbolTable st) {
+        return List.of();
     }
 
     @Override

@@ -1,6 +1,12 @@
 package ast.exp;
 
+import ast.type.ErrorType;
 import ast.type.Type;
+import semanticAnalysis.SemanticError;
+import semanticAnalysis.SymbolTableEntry;
+import semanticAnalysis.SymbolTable;
+
+import java.util.List;
 
 public class IdNode extends ExpNode {
     private final String id;
@@ -9,13 +15,18 @@ public class IdNode extends ExpNode {
         this.id = id;
     }
 
-    public String getId() {
-        return id;
+    @Override
+    public Type typeCheck(SymbolTable symbolTable) {
+        SymbolTableEntry entry = symbolTable.lookup(id);
+        if (entry == null || entry.isFunction()) {
+            return new ErrorType(); // Variable isn't found or is a function
+        }
+        return entry.type();
     }
 
     @Override
-    public Type typeCheck() {
-        return null;
+    public List<SemanticError> checkSemantics(SymbolTable st) {
+        return List.of();
     }
 
     @Override

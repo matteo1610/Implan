@@ -1,0 +1,44 @@
+package semanticAnalysis;
+
+import ast.type.Type;
+
+import java.util.*;
+
+public class SymbolTable {
+    private final Deque<Map<String, SymbolTableEntry>> environments;
+
+    public SymbolTable() {
+        environments = new ArrayDeque<>();
+    }
+
+    public void enterScope() {
+        environments.push(new HashMap<>());
+    }
+
+    public void exitScope() {
+        environments.pop();
+    }
+
+    public boolean addVariable(String id, Type type, int offset) {
+        return addFunction(id, type, offset, null);
+    }
+
+    public boolean addFunction(String id, Type type, int offset, String label) {
+        Map<String, SymbolTableEntry> currentScope = environments.peek();
+        if (currentScope == null || currentScope.containsKey(id)) {
+            return false; // No scope or function already declared in this scope
+        }
+        int currentNestingLevel = environments.size() - 1;
+        currentScope.put(id, new SymbolTableEntry(id, type, offset, currentNestingLevel, label));
+        return true;
+    }
+
+    public SymbolTableEntry lookup(String id) {
+        for (Map<String, SymbolTableEntry> scope : environments) {
+            if (scope.containsKey(id)) {
+                return scope.get(id);
+            }
+        }
+        return null;
+    }
+}

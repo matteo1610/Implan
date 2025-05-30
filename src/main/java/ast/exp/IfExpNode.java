@@ -4,6 +4,10 @@ import ast.Node;
 import ast.type.BoolType;
 import ast.type.ErrorType;
 import ast.type.Type;
+import semanticAnalysis.SemanticError;
+import semanticAnalysis.SymbolTable;
+
+import java.util.List;
 
 public class IfExpNode extends ExpNode {
     private final ExpNode guard;
@@ -16,34 +20,29 @@ public class IfExpNode extends ExpNode {
         this.elseBranch = elseBranch;
     }
 
-    public ExpNode getGuard() {
-        return guard;
-    }
-
-    public Node getThenBranch() {
-        return thenBranch;
-    }
-
-    public Node getElseBranch() {
-        return elseBranch;
-    }
-
     @Override
-    public Type typeCheck() {
-        Type guardType = guard.typeCheck();
-        if (!(guardType instanceof BoolType)) return new ErrorType();
+    public Type typeCheck(SymbolTable symbolTable) {
+        Type guardType = guard.typeCheck(symbolTable);
+        if (!(guardType instanceof BoolType)) {
+            return new ErrorType();
+        }
 
-        Type thenType = thenBranch.typeCheck();
-        Type elseType = elseBranch.typeCheck();
-
-        if (thenType.getClass().equals(elseType.getClass())) return thenType;
-
+        Type thenType = thenBranch.typeCheck(symbolTable);
+        Type elseType = elseBranch.typeCheck(symbolTable);
+        if (thenType.equals(elseType)) {
+            return thenType;
+        }
         return new ErrorType();
     }
 
     @Override
     public String codeGeneration() {
         return "";
+    }
+
+    @Override
+    public List<SemanticError> checkSemantics(SymbolTable st) {
+        return List.of();
     }
 
     @Override

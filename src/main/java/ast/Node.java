@@ -1,14 +1,18 @@
 package ast;
 
-//import semanticanalysis.SemanticError;
-//import semanticanalysis.SymbolTable;
-
 import ast.type.Type;
+import semanticAnalysis.SemanticError;
+import semanticAnalysis.SymbolTable;
+
+import java.util.List;
 
 public interface Node {
-    Type typeCheck();
+
+    Type typeCheck(SymbolTable symbolTable);
+
+    List<SemanticError> checkSemantics(SymbolTable st);
+
     String codeGeneration();
-//    public abstract List<SemanticError> checkSemantics(SymbolTable st);
+
     String toPrint(String indent);
 }
-

@@ -2,6 +2,10 @@ package ast.exp;
 
 import ast.type.BoolType;
 import ast.type.Type;
+import semanticAnalysis.SemanticError;
+import semanticAnalysis.SymbolTable;
+
+import java.util.List;
 
 public class BoolNode extends ExpNode {
     private final boolean value;
@@ -10,13 +14,14 @@ public class BoolNode extends ExpNode {
         this.value = value;
     }
 
-    public boolean isValue() {
-        return value;
+    @Override
+    public Type typeCheck(SymbolTable symbolTable) {
+        return new BoolType();
     }
 
     @Override
-    public Type typeCheck() {
-        return new BoolType();
+    public List<SemanticError> checkSemantics(SymbolTable st) {
+        return List.of();
     }
 
     @Override

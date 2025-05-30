@@ -2,6 +2,10 @@ package ast.exp;
 
 import ast.type.IntType;
 import ast.type.Type;
+import semanticAnalysis.SemanticError;
+import semanticAnalysis.SymbolTable;
+
+import java.util.List;
 
 public class IntNode extends ExpNode {
     private final int value;
@@ -10,13 +14,14 @@ public class IntNode extends ExpNode {
         this.value = value;
     }
 
-    public int getValue() {
-        return value;
+    @Override
+    public Type typeCheck(SymbolTable symbolTable) {
+        return new IntType();
     }
 
     @Override
-    public Type typeCheck() {
-        return new IntType();
+    public List<SemanticError> checkSemantics(SymbolTable st) {
+        return List.of();
     }
 
     @Override

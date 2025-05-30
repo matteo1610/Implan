@@ -1,7 +1,14 @@
 package ast.stm;
 
 import ast.exp.ExpNode;
+import ast.type.BoolType;
+import ast.type.ErrorType;
 import ast.type.Type;
+import ast.type.VoidType;
+import semanticAnalysis.SemanticError;
+import semanticAnalysis.SymbolTable;
+
+import java.util.List;
 
 public class IfNode extends StmNode {
     private final ExpNode condition;
@@ -15,26 +22,28 @@ public class IfNode extends StmNode {
     }
 
     public IfNode(ExpNode condition, StmNode thenBranch) {
-        this.condition = condition;
-        this.thenBranch = thenBranch;
-        this.elseBranch = null;
-    }
-
-    public ExpNode getCondition() {
-        return condition;
-    }
-
-    public StmNode getThenBranch() {
-        return thenBranch;
-    }
-
-    public StmNode getElseBranch() {
-        return elseBranch;
+        this(condition, thenBranch, null);
     }
 
     @Override
-    public Type typeCheck() {
-        return null;
+    public Type typeCheck(SymbolTable symbolTable) {
+        if (!(condition.typeCheck(symbolTable) instanceof BoolType)) {
+            return new ErrorType(); // Condition isn't a boolean
+        }
+
+        if (thenBranch.typeCheck(symbolTable) instanceof ErrorType) {
+            return new ErrorType(); // Error in then branch
+        }
+
+        if (elseBranch != null && elseBranch.typeCheck(symbolTable) instanceof ErrorType) {
+            return new ErrorType(); // Error in else branch
+        }
+        return new VoidType();
+    }
+
+    @Override
+    public List<SemanticError> checkSemantics(SymbolTable st) {
+        return List.of();
     }
 
     @Override

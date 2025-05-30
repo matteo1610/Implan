@@ -1,7 +1,14 @@
 package ast.stm;
 
 import ast.exp.ExpNode;
+import ast.type.BoolType;
+import ast.type.ErrorType;
 import ast.type.Type;
+import ast.type.VoidType;
+import semanticAnalysis.SemanticError;
+import semanticAnalysis.SymbolTable;
+
+import java.util.List;
 
 public class WhileNode extends StmNode {
     private final ExpNode condition;
@@ -12,17 +19,21 @@ public class WhileNode extends StmNode {
         this.body = body;
     }
 
-    public ExpNode getCondition() {
-        return condition;
-    }
+    @Override
+    public Type typeCheck(SymbolTable symbolTable) {
+        if (!(condition.typeCheck(symbolTable) instanceof BoolType)) {
+            return new ErrorType(); // Condition isn't a boolean
+        }
 
-    public StmNode getBody() {
-        return body;
+        if (body.typeCheck(symbolTable) instanceof ErrorType) {
+            return new ErrorType(); // Error in the body
+        }
+        return new VoidType();
     }
 
     @Override
-    public Type typeCheck() {
-        return null;
+    public List<SemanticError> checkSemantics(SymbolTable st) {
+        return List.of();
     }
 
     @Override

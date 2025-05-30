@@ -4,6 +4,10 @@ import ast.type.BoolType;
 import ast.type.ErrorType;
 import ast.type.IntType;
 import ast.type.Type;
+import semanticAnalysis.SemanticError;
+import semanticAnalysis.SymbolTable;
+
+import java.util.List;
 
 public class BinaryOpNode extends ExpNode {
     private final String operator;
@@ -16,24 +20,14 @@ public class BinaryOpNode extends ExpNode {
         this.right = right;
     }
 
-    public String getOperator() {
-        return operator;
-    }
-
-    public ExpNode getLeft() {
-        return left;
-    }
-
-    public ExpNode getRight() {
-        return right;
-    }
-
     @Override
-    public Type typeCheck() {
-        Type leftType = left.typeCheck();
-        Type rightType = right.typeCheck();
+    public Type typeCheck(SymbolTable symbolTable) {
+        Type leftType = left.typeCheck(symbolTable);
+        Type rightType = right.typeCheck(symbolTable);
 
-        if (!leftType.getClass().equals(rightType.getClass())) return new ErrorType();
+        if (!leftType.equals(rightType)) {
+            return new ErrorType();
+        }
 
         return switch (operator) {
             case "+", "-", "*", "/" -> (leftType instanceof IntType) ? new IntType() : new ErrorType();
@@ -41,6 +35,11 @@ public class BinaryOpNode extends ExpNode {
             case "&&", "||" -> (leftType instanceof BoolType) ? new BoolType() : new ErrorType();
             default -> new ErrorType();
         };
+    }
+
+    @Override
+    public List<SemanticError> checkSemantics(SymbolTable st) {
+        return List.of();
     }
 
     @Override

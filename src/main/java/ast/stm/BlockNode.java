@@ -1,20 +1,23 @@
 package ast.stm;
 
 import ast.dec.DecNode;
+import ast.dec.VarDecNode;
 import ast.exp.ExpNode;
+import ast.type.ErrorType;
 import ast.type.Type;
+import ast.type.VoidType;
+import semanticAnalysis.SemanticError;
+import semanticAnalysis.SymbolTable;
 
 import java.util.List;
 
 public class BlockNode extends StmNode {
     private final List<DecNode> decs;
     private final List<StmNode> stms;
-    private final ExpNode retExp;
+    private final ExpNode retExp; // used for then and else branches in IfExpNode
 
     public BlockNode(List<DecNode> decs, List<StmNode> stms) {
-        this.decs = decs;
-        this.stms = stms;
-        this.retExp = null;
+        this(decs, stms, null);
     }
 
     public BlockNode(List<DecNode> decs, List<StmNode> stms, ExpNode retExp) {
@@ -23,21 +26,45 @@ public class BlockNode extends StmNode {
         this.retExp = retExp;
     }
 
-    public List<DecNode> getDecs() {
-        return decs;
+    @Override
+    public Type typeCheck(SymbolTable symbolTable) {
+        symbolTable.enterScope();
+
+        if (!typeCheckDeclarations(symbolTable) || !typeCheckStatements(symbolTable)) {
+            symbolTable.exitScope();
+            return new ErrorType();
+        }
+
+        Type result = (retExp != null) ? retExp.typeCheck(symbolTable) : new VoidType();
+        symbolTable.exitScope();
+        return result;
     }
 
-    public List<StmNode> getStms() {
-        return stms;
+    private boolean typeCheckDeclarations(SymbolTable symbolTable) {
+        int offset = -1;
+        for (DecNode dec : decs) {
+            if (dec instanceof VarDecNode varDec) {
+                varDec.setOffset(offset--);
+            }
+            if (dec.typeCheck(symbolTable) instanceof ErrorType) {
+                return false;
+            }
+        }
+        return true;
     }
 
-    public ExpNode getRetExp() {
-        return retExp;
+    private boolean typeCheckStatements(SymbolTable symbolTable) {
+        for (StmNode stm : stms) {
+            if (stm.typeCheck(symbolTable) instanceof ErrorType) {
+                return false;
+            }
+        }
+        return true;
     }
 
     @Override
-    public Type typeCheck() {
-        return null;
+    public List<SemanticError> checkSemantics(SymbolTable st) {
+        return List.of();
     }
 
     @Override

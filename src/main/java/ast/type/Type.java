@@ -1,12 +1,21 @@
 package ast.type;
 
 import ast.Node;
+import semanticAnalysis.SemanticError;
+import semanticAnalysis.SymbolTable;
+
+import java.util.List;
 
 public abstract class Type implements Node {
-    // TODO: per gestire il type check potrebbe essere utile creare un metodo di confronti tra tipi isEqual
+
     @Override
-    public Type typeCheck() {
-        return this;
+    public boolean equals(Object obj) {
+        return this.getClass().equals(obj.getClass());
+    }
+
+    @Override
+    public Type typeCheck(SymbolTable symbolTable) {
+        throw new UnsupportedOperationException("typeCheck() unsupported for Type");
     }
 
     @Override
@@ -14,10 +23,10 @@ public abstract class Type implements Node {
         throw new UnsupportedOperationException("codeGeneration() unsupported for Type");
     }
 
-//    @Override
-//    public ArrayList<SemanticError> checkSemantics(SymbolTable ST, int _nesting) {
-//        throw new UnsupportedOperationException("checkSemantics() unsupported for Type");
-//    }
+    @Override
+    public List<SemanticError> checkSemantics(SymbolTable st) {
+        throw new UnsupportedOperationException("checkSemantics() unsupported for Type");
+    }
 
     @Override
     public String toPrint(String indent) {

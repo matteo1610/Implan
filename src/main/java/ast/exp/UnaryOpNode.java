@@ -4,6 +4,10 @@ import ast.type.BoolType;
 import ast.type.ErrorType;
 import ast.type.IntType;
 import ast.type.Type;
+import semanticAnalysis.SemanticError;
+import semanticAnalysis.SymbolTable;
+
+import java.util.List;
 
 public class UnaryOpNode extends ExpNode {
     private final String operator;
@@ -14,25 +18,21 @@ public class UnaryOpNode extends ExpNode {
         this.exp = exp;
     }
 
-    public String getOperator() {
-        return operator;
-    }
-
-    public ExpNode getExp() {
-        return exp;
-    }
-
     @Override
-    public Type typeCheck() {
-        Type t = exp.typeCheck();
+    public Type typeCheck(SymbolTable symbolTable) {
+        Type expType = exp.typeCheck(symbolTable);
 
         return switch (operator) {
-            case "!" -> (t instanceof BoolType) ? new BoolType() : new ErrorType();
-            case "-", "+" -> (t instanceof IntType) ? new IntType() : new ErrorType();
+            case "!" -> (expType instanceof BoolType) ? new BoolType() : new ErrorType();
+            case "-", "+" -> (expType instanceof IntType) ? new IntType() : new ErrorType();
             default -> new ErrorType();
         };
     }
 
+    @Override
+    public List<SemanticError> checkSemantics(SymbolTable st) {
+        return List.of();
+    }
 
     @Override
     public String codeGeneration() {
