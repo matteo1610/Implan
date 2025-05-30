@@ -26,7 +26,10 @@ public class BoolNode extends ExpNode {
 
     @Override
     public String codeGeneration() {
-        return "";
+        if(value)
+            return "storei A0 1\n";
+        else
+            return "storei A0 0\n";
     }
 
     @Override

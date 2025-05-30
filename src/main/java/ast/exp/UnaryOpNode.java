@@ -4,8 +4,10 @@ import ast.type.BoolType;
 import ast.type.ErrorType;
 import ast.type.IntType;
 import ast.type.Type;
+import jdk.jshell.spi.ExecutionControl;
 import semanticAnalysis.SemanticError;
 import semanticAnalysis.SymbolTable;
+import vm.SimpLanlib;
 
 import java.util.List;
 
@@ -36,7 +38,28 @@ public class UnaryOpNode extends ExpNode {
 
     @Override
     public String codeGeneration() {
-        return "";
+        switch (operator) {
+            case "!":
+                String true_branch = SimpLanlib.freshLabel();
+                String end_branch = SimpLanlib.freshLabel();
+                return  exp.codeGeneration()+
+                        "storei T1 1\n" +
+                        "beq A0 T1 "+true_branch+"\n"+
+                        "   storei A0 1\n" +
+                        "   b "+ end_branch+"\n"+
+                        true_branch+":\n"+
+                        "   storei A0 0\n"+
+                        end_branch+":\n";
+            case "-":
+                return  exp.codeGeneration() +
+                        "storei T1 0 \n" +
+                        "sub T1 A0 \n" +
+                        "popr A0\n";
+            case "+":
+                return exp.codeGeneration();
+
+        };
+        return "Errore\n";
     }
 
     @Override

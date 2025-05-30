@@ -13,12 +13,11 @@ import vm.SVMVisitorImpl;
 import vm.gen.SVMLexer;
 import vm.gen.SVMParser;
 
-import java.io.FileInputStream;
-import java.io.IOException;
+import java.io.*;
 
 public class Main {
     public static void main(String[] args) throws IOException {
-//        testExecution();
+        testExecution();
         testCodeGeneration();
     }
 
@@ -48,6 +47,14 @@ public class Main {
 
         System.out.println("\n --- AST --- ");
         System.out.println(result.toPrint(""));
+
+        //codegen
+        String code = ast.codeGeneration();
+        String fileOut = "test.asm";
+        BufferedWriter bufferedWriter = new BufferedWriter(new FileWriter(fileOut));
+        bufferedWriter.write(code);
+        bufferedWriter.close();
+
     }
 
     private static void testCodeGeneration() throws IOException {

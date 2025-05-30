@@ -26,7 +26,7 @@ public class IntNode extends ExpNode {
 
     @Override
     public String codeGeneration() {
-        return "";
+        return "storei A0 "+value+"\n";
     }
 
     @Override

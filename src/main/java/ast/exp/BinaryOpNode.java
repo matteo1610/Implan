@@ -45,7 +45,25 @@ public class BinaryOpNode extends ExpNode {
 
     @Override
     public String codeGeneration() {
-        return "";
+        String code = "";
+        //codeGen left
+        code += left.codeGeneration();
+        code += "pushr A0\n";
+        //codeGen right
+        code += right.codeGeneration();
+        code += "popr T1\n";
+
+        //codeGen Operator
+        switch (operator) {
+            case "+", "-", "*", "/" -> code += codeGenAritmetic();
+            //case "<", "<=", ">", ">=";
+            //case "==", "!=" -> (leftType instanceof IntType || leftType instanceof BoolType) ? new BoolType() : new ErrorType("Non-integer or non-boolean types in equality operation");
+            //case "&&", "||" -> (leftType instanceof BoolType) ? new BoolType() : new ErrorType("Non-boolean types in logical operation");
+            default -> new ErrorType("Unknown operator: " + operator);
+        };
+
+
+        return code;
     }
 
     @Override
@@ -53,5 +71,27 @@ public class BinaryOpNode extends ExpNode {
         return indent + "BinaryOpNode '" + operator + "'\n" +
                 left.toPrint(indent + "  ") +
                 right.toPrint(indent + "  ");
+    }
+
+
+    private String codeGenAritmetic(){
+        String code = "";
+        switch (operator) {
+            case "+":
+                code += "add T1 A0 \n";
+                break;
+            case "-":
+                code += "sub T1 A0\n";
+                break;
+            case "*":
+                code += "mul T1 A0\n";
+                break;
+            case "/":
+                code += "div T1 A0\n";
+                break;
+            default:
+                break;
+        }
+        return code + "popr A0 \n";
     }
 }

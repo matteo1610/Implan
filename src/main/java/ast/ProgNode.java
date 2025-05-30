@@ -64,7 +64,13 @@ public class ProgNode implements Node {
 
     @Override
     public String codeGeneration() {
-        return "";
+        String code = "";
+        //codegen dec
+        //codegen stm
+        //codegen exp
+        code += retExp.codeGeneration();
+        code += "halt\n";
+        return code;
     }
 
     @Override
