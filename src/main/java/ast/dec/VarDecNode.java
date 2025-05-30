@@ -29,7 +29,7 @@ public class VarDecNode extends DecNode {
     public Type typeCheck(SymbolTable symbolTable) {
         Type expType = exp.typeCheck(symbolTable);
         if (!type.equals(expType) || !symbolTable.addVariable(id, type, offset)) {
-            return new ErrorType(); // Type mismatch or variable already declared
+            return new ErrorType("Type mismatch or variable already declared");
         }
         return new VoidType();
     }

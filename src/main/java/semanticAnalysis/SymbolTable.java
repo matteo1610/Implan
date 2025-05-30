@@ -33,6 +33,8 @@ public class SymbolTable {
         return true;
     }
 
+    // aggiungere un top lookup
+
     public SymbolTableEntry lookup(String id) {
         for (Map<String, SymbolTableEntry> scope : environments) {
             if (scope.containsKey(id)) {

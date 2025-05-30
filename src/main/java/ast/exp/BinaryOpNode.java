@@ -26,14 +26,15 @@ public class BinaryOpNode extends ExpNode {
         Type rightType = right.typeCheck(symbolTable);
 
         if (!leftType.equals(rightType)) {
-            return new ErrorType();
+            return new ErrorType("Type mismatch in binary operation");
         }
 
         return switch (operator) {
-            case "+", "-", "*", "/" -> (leftType instanceof IntType) ? new IntType() : new ErrorType();
-            case "==", "!=", "<", "<=", ">", ">=" -> (leftType instanceof IntType) ? new BoolType() : new ErrorType();
-            case "&&", "||" -> (leftType instanceof BoolType) ? new BoolType() : new ErrorType();
-            default -> new ErrorType();
+            case "+", "-", "*", "/" -> (leftType instanceof IntType) ? new IntType() : new ErrorType("Non-integer types in arithmetic operation");
+            case "<", "<=", ">", ">=" -> (leftType instanceof IntType) ? new BoolType() : new ErrorType("Non-integer types in comparison operation");
+            case "==", "!=" -> (leftType instanceof IntType || leftType instanceof BoolType) ? new BoolType() : new ErrorType("Non-integer or non-boolean types in equality operation");
+            case "&&", "||" -> (leftType instanceof BoolType) ? new BoolType() : new ErrorType("Non-boolean types in logical operation");
+            default -> new ErrorType("Unknown operator: " + operator);
         };
     }
 

@@ -1,21 +1,31 @@
 import ast.ImpLanVisitorImpl;
 import ast.Node;
+import org.antlr.v4.runtime.ANTLRInputStream;
 import org.antlr.v4.runtime.CharStream;
 import org.antlr.v4.runtime.CharStreams;
 import org.antlr.v4.runtime.CommonTokenStream;
 import org.antlr.v4.runtime.tree.ParseTree;
 import parser.gen.ImpLanLexer;
 import parser.gen.ImpLanParser;
+import semanticAnalysis.SymbolTable;
+import vm.ExecuteVM;
+import vm.SVMVisitorImpl;
+import vm.gen.SVMLexer;
+import vm.gen.SVMParser;
 
+import java.io.FileInputStream;
 import java.io.IOException;
 
 public class Main {
     public static void main(String[] args) throws IOException {
-        testExecution();
+//        testExecution();
+        testCodeGeneration();
     }
 
     private static void testExecution() throws IOException {
-        CharStream input = CharStreams.fromFileName("test.implan");
+//        String filame = "test.implan";
+        String filename = "testBase.implan";
+        CharStream input = CharStreams.fromFileName(filename);
         ImpLanLexer lexer = new ImpLanLexer(input);
         CommonTokenStream tokens = new CommonTokenStream(lexer);
         ImpLanParser parser = new ImpLanParser(tokens);
@@ -30,5 +40,29 @@ public class Main {
         Node ast = visitor.visit(tree);
         System.out.println("\n --- AST --- ");
         System.out.println(ast.toPrint(""));
+
+        // Type Checking
+        SymbolTable symbolTable = new SymbolTable();
+        System.out.println("\n --- Type Checking --- ");
+        var result = ast.typeCheck(symbolTable);
+
+        System.out.println("\n --- AST --- ");
+        System.out.println(result.toPrint(""));
+    }
+
+    private static void testCodeGeneration() throws IOException {
+        // Code Generation
+        System.out.println("\n --- Code Generation --- ");
+        String fileName = "test.asm";
+        CharStream input = CharStreams.fromFileName(fileName);
+        SVMLexer lexer = new SVMLexer(input);
+        CommonTokenStream tokens = new CommonTokenStream(lexer);
+        SVMParser parser = new SVMParser(tokens);
+
+        SVMVisitorImpl visitorSVM = new SVMVisitorImpl();
+        visitorSVM.visit(parser.assembly());
+
+        ExecuteVM vm = new ExecuteVM(visitorSVM.code);
+        vm.cpu();
     }
 }

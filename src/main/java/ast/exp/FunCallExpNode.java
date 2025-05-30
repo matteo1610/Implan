@@ -22,13 +22,13 @@ public class FunCallExpNode extends ExpNode {
     public Type typeCheck(SymbolTable symbolTable) {
         SymbolTableEntry entry = symbolTable.lookup(id);
         if (entry == null || !entry.isFunction()) {
-            return new ErrorType(); // Function isn't found or not a function type
+            return new ErrorType("Function isn't found or not a function type");
         }
 
         FunctionType functionType = (FunctionType) entry.type();
 
         if (!argumentMatch(functionType, symbolTable)) {
-            return new ErrorType(); // Argument types don't match
+            return new ErrorType("Argument types don't match");
         }
         return functionType.getReturnType();
     }

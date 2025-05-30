@@ -27,7 +27,7 @@ public class ProgNode implements Node {
 
         if (!typeCheckDeclarations(symbolTable) || !typeCheckStatements(symbolTable)) {
             symbolTable.exitScope();
-            return new ErrorType(); // Error in declarations or statements
+            return new ErrorType("Error in declarations or statements");
         }
 
         Type resultType = retExp.typeCheck(symbolTable);

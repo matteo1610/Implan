@@ -23,12 +23,12 @@ public class FunCallNode extends StmNode {
     public Type typeCheck(SymbolTable symbolTable) {
         SymbolTableEntry entry = symbolTable.lookup(id);
         if (entry == null || !entry.isFunction()) {
-            return new ErrorType(); // Function isn't found or is a variable
+            return new ErrorType("Function isn't found or is a variable");
         }
 
         FunctionType funType = (FunctionType) entry.type();
         if (!argumentMatch(funType, symbolTable)) {
-            return new ErrorType(); // Argument types don't match
+            return new ErrorType("Argument types don't match");
         }
         return funType.getReturnType();
     }

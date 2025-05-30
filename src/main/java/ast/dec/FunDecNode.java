@@ -20,6 +20,7 @@ public class FunDecNode extends DecNode {
     private final List<StmNode> bodyStms;
     private final ExpNode returnExp;
     private String label;
+    // FunctionType da usare direttamente in checkSemantics
 
     public FunDecNode(String id, Type returnType, List<ParamNode> params, List<DecNode> localDecs,
                       List<StmNode> bodyStms, ExpNode returnExp) {
@@ -38,7 +39,7 @@ public class FunDecNode extends DecNode {
     @Override
     public Type typeCheck(SymbolTable symbolTable) {
         if(!symbolTable.addFunction(id, buildFunctionType(), 0, label)) {
-            return new ErrorType(); // Function already declared
+            return new ErrorType("Function " + id + " already declared");
         }
 
         symbolTable.enterScope();
@@ -48,7 +49,7 @@ public class FunDecNode extends DecNode {
         symbolTable.exitScope();
 
         if (!returnType.equals(returnExp.typeCheck(symbolTable))) {
-            return new ErrorType(); // Type mismatch
+            return new ErrorType("Return type mismatch in function " + id);
         }
         return new VoidType();
     }
@@ -91,8 +92,8 @@ public class FunDecNode extends DecNode {
 
     @Override
     public String toPrint(String indent) {
-        return indent + "FunDecNode " + id + "\n" +
-                returnType.toPrint(indent + "  ") +
+        return indent + "FunDecNode " + id + " : " +
+                returnType.toPrint("") +
                 params.stream().map(p -> p.toPrint(indent + "  ")).reduce("", String::concat) +
                 localDecs.stream().map(d -> d.toPrint(indent + "  ")).reduce("", String::concat) +
                 bodyStms.stream().map(s -> s.toPrint(indent + "  ")).reduce("", String::concat) +

@@ -28,15 +28,15 @@ public class IfNode extends StmNode {
     @Override
     public Type typeCheck(SymbolTable symbolTable) {
         if (!(condition.typeCheck(symbolTable) instanceof BoolType)) {
-            return new ErrorType(); // Condition isn't a boolean
+            return new ErrorType("Condition isn't a boolean");
         }
 
         if (thenBranch.typeCheck(symbolTable) instanceof ErrorType) {
-            return new ErrorType(); // Error in then branch
+            return new ErrorType("Error in then branch");
         }
 
         if (elseBranch != null && elseBranch.typeCheck(symbolTable) instanceof ErrorType) {
-            return new ErrorType(); // Error in else branch
+            return new ErrorType("Error in else branch");
         }
         return new VoidType();
     }

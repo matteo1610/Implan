@@ -23,12 +23,12 @@ public class AssignNode extends StmNode {
     public Type typeCheck(SymbolTable symbolTable) {
         SymbolTableEntry entry = symbolTable.lookup(id);
         if (entry == null || entry.isFunction()) {
-            return new ErrorType(); // Variable isn't found or is a function
+            return new ErrorType("Variable isn't found or is a function");
         }
 
         Type expType = exp.typeCheck(symbolTable);
         if (!entry.type().equals(expType)) {
-            return new ErrorType(); // Type mismatch
+            return new ErrorType("Type mismatch");
         }
         return new VoidType();
     }

@@ -24,7 +24,7 @@ public class IfExpNode extends ExpNode {
     public Type typeCheck(SymbolTable symbolTable) {
         Type guardType = guard.typeCheck(symbolTable);
         if (!(guardType instanceof BoolType)) {
-            return new ErrorType();
+            return new ErrorType("Guard expression must be of type Bool");
         }
 
         Type thenType = thenBranch.typeCheck(symbolTable);
@@ -32,7 +32,7 @@ public class IfExpNode extends ExpNode {
         if (thenType.equals(elseType)) {
             return thenType;
         }
-        return new ErrorType();
+        return new ErrorType("Then and else branches must have the same type");
     }
 
     @Override

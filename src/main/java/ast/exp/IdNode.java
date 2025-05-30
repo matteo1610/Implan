@@ -19,7 +19,7 @@ public class IdNode extends ExpNode {
     public Type typeCheck(SymbolTable symbolTable) {
         SymbolTableEntry entry = symbolTable.lookup(id);
         if (entry == null || entry.isFunction()) {
-            return new ErrorType(); // Variable isn't found or is a function
+            return new ErrorType("Variable isn't found or is a function");
         }
         return entry.type();
     }

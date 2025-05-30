@@ -22,11 +22,11 @@ public class WhileNode extends StmNode {
     @Override
     public Type typeCheck(SymbolTable symbolTable) {
         if (!(condition.typeCheck(symbolTable) instanceof BoolType)) {
-            return new ErrorType(); // Condition isn't a boolean
+            return new ErrorType("Condition isn't a boolean");
         }
 
         if (body.typeCheck(symbolTable) instanceof ErrorType) {
-            return new ErrorType(); // Error in the body
+            return new ErrorType("Error in body of while loop");
         }
         return new VoidType();
     }

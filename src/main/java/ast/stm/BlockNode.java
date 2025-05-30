@@ -32,7 +32,7 @@ public class BlockNode extends StmNode {
 
         if (!typeCheckDeclarations(symbolTable) || !typeCheckStatements(symbolTable)) {
             symbolTable.exitScope();
-            return new ErrorType();
+            return new ErrorType("");
         }
 
         Type result = (retExp != null) ? retExp.typeCheck(symbolTable) : new VoidType();
