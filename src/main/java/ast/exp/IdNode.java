@@ -30,6 +30,9 @@ public class IdNode extends ExpNode {
             return List.of(new SemanticError("Identifier " + id + " not declared"));
         }
         type = entry.type();
+        offset = entry.offset();
+        this.nesting = entry.nestingLevel();
+        currentNesting = nesting;
         return List.of();
     }
 

@@ -51,6 +51,9 @@ public class FunCallNode extends StmNode {
             errors.addAll(arg.checkSemantics(st, nesting));
         }
         type = (FunctionType) entry.type();
+        this.nesting = entry.nestingLevel();
+        currentNesting = nesting;
+        label = entry.label();
         return errors;
     }
 

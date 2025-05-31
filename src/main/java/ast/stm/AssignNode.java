@@ -41,6 +41,9 @@ public class AssignNode extends StmNode {
             return List.of(new SemanticError("Variable " + id + " not declared or is a function"));
         }
         type = entry.type();
+        offset = entry.offset();
+        this.nesting = entry.nestingLevel();
+        currentNesting = nesting;
         errors.addAll(exp.checkSemantics(st, nesting));
         return errors;
     }

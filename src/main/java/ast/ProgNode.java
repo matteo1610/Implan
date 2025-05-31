@@ -97,6 +97,9 @@ public class ProgNode implements Node {
             code += dec.codeGeneration();
         }
         //codegen stm
+        for(StmNode stm : stms) {
+            code += stm.codeGeneration();
+        }
         //codegen exp
         code += retExp.codeGeneration();
 

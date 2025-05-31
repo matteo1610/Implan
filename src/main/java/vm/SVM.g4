@@ -18,7 +18,7 @@ instruction:
     ( 	LOAD REG NUMBER '(' REG ')' 	// = memory[NUMBER + REGright] <- REGleft  ## NEVER USED! WHY?
     	| STORE REG NUMBER '(' REG ')'	// = REGleft <- memory[NUMBER + REGright]
     	| STOREI REG NUMBER				// = REG <- NUMBER 
-    	| MOVE REG REG					// = REGleft <- REGright
+    	| MOVE REG REG					// = REGright <- REGleft
     	| ADD REG REG					// = top <- REGleft + REGright
     	| ADDI REG NUMBER				// = top <- REGleft + NUMBER
     	| SUB REG REG 					// = top <- REGleft - REGright

@@ -8,6 +8,7 @@ import semanticAnalysis.SemanticError;
 import semanticAnalysis.SymbolTable;
 import vm.SimpLanlib;
 
+import java.util.ArrayList;
 import java.util.List;
 
 public class IfExpNode extends ExpNode {
@@ -54,7 +55,10 @@ public class IfExpNode extends ExpNode {
 
     @Override
     public List<SemanticError> checkSemantics(SymbolTable st, int nesting) {
-        return List.of();
+        List<SemanticError> errors = new ArrayList<>(guard.checkSemantics(st, nesting));
+        errors.addAll(thenBranch.checkSemantics(st, nesting));
+        errors.addAll(elseBranch.checkSemantics(st, nesting));
+        return errors;
     }
 
     @Override

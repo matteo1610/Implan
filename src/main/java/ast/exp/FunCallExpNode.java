@@ -40,6 +40,10 @@ public class FunCallExpNode extends ExpNode {
                 errors.addAll(arg.checkSemantics(st, nesting));
             }
             type = (FunctionType) (entry.type());
+            this.nesting = entry.nestingLevel();
+            currentNesting = nesting;
+            label = entry.label();
+            System.out.println("label della funzione "+id+ "= "+label);
             return errors;
         }
         return List.of(new SemanticError("Function " + id + " not declared"));

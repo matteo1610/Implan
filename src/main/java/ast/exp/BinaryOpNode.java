@@ -67,8 +67,7 @@ public class BinaryOpNode extends ExpNode {
             case "<", "<=", ">", ">=", "==", "!=" -> code += codeGenComp();
             case "&&", "||" -> code += codeGenBooleanComp();
             default -> new ErrorType("Unknown operator: " + operator);
-        };
-
+        }
 
         return code;
     }
@@ -80,8 +79,7 @@ public class BinaryOpNode extends ExpNode {
                 right.toPrint(indent + "  ");
     }
 
-
-    private String codeGenAritmetic(){
+    private String codeGenArithmetic(){
         String code = "";
         switch (operator) {
             case "+":
