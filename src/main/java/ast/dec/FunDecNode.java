@@ -9,6 +9,7 @@ import ast.type.Type;
 import ast.type.VoidType;
 import semanticAnalysis.SemanticError;
 import semanticAnalysis.SymbolTable;
+import semanticAnalysis.SymbolTableEntry;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -84,6 +85,24 @@ public class FunDecNode extends DecNode {
         return List.of();
     }
 
+    private List<SemanticError> checkSemanticsPrevisit(SymbolTable st) {
+        List<SemanticError> errors = new ArrayList<>();
+        for (DecNode dec : localDecs) {
+            if (dec instanceof FunDecNode) {
+                SymbolTableEntry entry = st.lookupTop(((FunDecNode) dec).getId());
+                if (entry != null) {
+                    errors.add(new SemanticError("Function " + ((FunDecNode) dec).getId() + " already declared"));
+                } else {
+                    List<Type> paramTypes = ((FunDecNode) dec).getParams().stream().map(ParamNode::getType).toList();
+                    Type returnType = ((FunDecNode) dec).getReturnType();
+                    FunctionType functionType = new FunctionType(paramTypes, returnType);
+                    st.addFunction(((FunDecNode) dec).getId(), functionType, 0, 0, "");
+                }
+            }
+        }
+        return errors;
+    }
+
     @Override
     public List<SemanticError> checkSemantics(SymbolTable st, int nesting, int offset) {
         List<SemanticError> errors = new ArrayList<>();
@@ -94,6 +113,9 @@ public class FunDecNode extends DecNode {
             //Creo il tipo della funzione
             List<Type> paramTypes = params.stream().map(ParamNode::getType).toList();
             FunctionType functionType = new FunctionType(paramTypes, returnType);
+
+            st.enterScope(); //ambiente per la previsita
+            errors.addAll(checkSemanticsPrevisit(st));
 
             st.enterScope(); //aggiungiamo ambiente vuoto per la funzione
             int parOffset = 1;
@@ -116,7 +138,8 @@ public class FunDecNode extends DecNode {
             if(returnExp != null){
                 errors.addAll(returnExp.checkSemantics(st, nesting + 1));
             }
-            st.exitScope();
+            st.exitScope(); //scope funzione
+            st.exitScope(); //scope previsita
             //aggiungiamo il tipo della funzione a ST
             st.addFunction(id, functionType, offset, nesting, label);
         }

@@ -1,10 +1,16 @@
 {
     int x = f(2);
-    bool f(int y){
-        true
+    int f(int y){
+        bool a(){
+            b()
+        }
+
+        bool c(){
+            true
+        }
+
+        1
     }
     f(3);
-
-
     f(1)
 }
