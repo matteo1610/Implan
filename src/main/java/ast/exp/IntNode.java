@@ -15,12 +15,12 @@ public class IntNode extends ExpNode {
     }
 
     @Override
-    public Type typeCheck(SymbolTable symbolTable) {
+    public Type typeCheck() {
         return new IntType();
     }
 
     @Override
-    public List<SemanticError> checkSemantics(SymbolTable st) {
+    public List<SemanticError> checkSemantics(SymbolTable st, int nesting) {
         return List.of();
     }
 

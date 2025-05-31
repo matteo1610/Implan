@@ -1,70 +1,84 @@
 package ast.stm;
 
+import ast.ParamNode;
 import ast.dec.DecNode;
-import ast.dec.VarDecNode;
-import ast.exp.ExpNode;
+import ast.dec.FunDecNode;
 import ast.type.ErrorType;
+import ast.type.FunctionType;
 import ast.type.Type;
 import ast.type.VoidType;
 import semanticAnalysis.SemanticError;
 import semanticAnalysis.SymbolTable;
+import semanticAnalysis.SymbolTableEntry;
 
+import java.util.ArrayList;
 import java.util.List;
 
 public class BlockNode extends StmNode {
     private final List<DecNode> decs;
     private final List<StmNode> stms;
-    private final ExpNode retExp; // used for then and else branches in IfExpNode
 
     public BlockNode(List<DecNode> decs, List<StmNode> stms) {
-        this(decs, stms, null);
-    }
-
-    public BlockNode(List<DecNode> decs, List<StmNode> stms, ExpNode retExp) {
         this.decs = decs;
         this.stms = stms;
-        this.retExp = retExp;
     }
 
     @Override
-    public Type typeCheck(SymbolTable symbolTable) {
-        symbolTable.enterScope();
-
-        if (!typeCheckDeclarations(symbolTable) || !typeCheckStatements(symbolTable)) {
-            symbolTable.exitScope();
-            return new ErrorType("");
-        }
-
-        Type result = (retExp != null) ? retExp.typeCheck(symbolTable) : new VoidType();
-        symbolTable.exitScope();
-        return result;
-    }
-
-    private boolean typeCheckDeclarations(SymbolTable symbolTable) {
-        int offset = -1;
+    public Type typeCheck() {
         for (DecNode dec : decs) {
-            if (dec instanceof VarDecNode varDec) {
-                varDec.setOffset(offset--);
-            }
-            if (dec.typeCheck(symbolTable) instanceof ErrorType) {
-                return false;
+            Type type = dec.typeCheck();
+            if (type instanceof ErrorType) {
+                return type; // If any declaration has an error, return ErrorType
             }
         }
-        return true;
-    }
 
-    private boolean typeCheckStatements(SymbolTable symbolTable) {
         for (StmNode stm : stms) {
-            if (stm.typeCheck(symbolTable) instanceof ErrorType) {
-                return false;
+            Type type = stm.typeCheck();
+            if (type instanceof ErrorType) {
+                return type; // If any statement has an error, return ErrorType
             }
         }
-        return true;
+
+        return new VoidType();
     }
 
     @Override
-    public List<SemanticError> checkSemantics(SymbolTable st) {
-        return List.of();
+    public List<SemanticError> checkSemantics(SymbolTable st, int nesting) {
+        st.enterScope(); //ambiente previsita
+        List<SemanticError> errors = new ArrayList<>(checkSemanticsPrevisit(st));
+
+        st.enterScope();
+        int currentOffset = 1;
+        for (DecNode dec : decs) {
+            errors.addAll(dec.checkSemantics(st, nesting + 1, currentOffset));
+            currentOffset++; //offset sia per variabili che per funzioni
+        }
+
+        for (StmNode stm : stms) {
+            errors.addAll(stm.checkSemantics(st, nesting + 1));
+        }
+        st.exitScope(); //ambiente postvisit
+        st.exitScope(); //ambiente previsita
+
+        return errors;
+    }
+
+    private List<SemanticError> checkSemanticsPrevisit(SymbolTable st){
+        List<SemanticError> errors = new ArrayList<>();
+        for (DecNode dec : decs) {
+            if (dec instanceof FunDecNode) {
+                SymbolTableEntry entry = st.lookupTop(((FunDecNode) dec).getId());
+                if (entry != null) {
+                    errors.add(new SemanticError("Function " + ((FunDecNode) dec).getId() + " already declared"));
+                } else {
+                    List<Type> paramTypes = ((FunDecNode) dec).getParams().stream().map(ParamNode::getType).toList();
+                    Type returnType = ((FunDecNode) dec).getReturnType();
+                    FunctionType functionType = new FunctionType(paramTypes, returnType);
+                    st.addFunction(((FunDecNode) dec).getId(), functionType, 0, 0, "");
+                }
+            }
+        }
+        return errors;
     }
 
     @Override
@@ -76,7 +90,6 @@ public class BlockNode extends StmNode {
     public String toPrint(String indent) {
         return indent + "BlockNode\n" +
                 decs.stream().map(d -> d.toPrint(indent + "  ")).reduce("", String::concat) +
-                stms.stream().map(s -> s.toPrint(indent + "  ")).reduce("", String::concat) +
-                (retExp != null ? retExp.toPrint(indent + "  ") : "");
+                stms.stream().map(s -> s.toPrint(indent + "  ")).reduce("", String::concat);
     }
 }

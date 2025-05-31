@@ -212,12 +212,12 @@ public class ImpLanVisitorImpl extends ImpLanBaseVisitor<Node> {
         return buildBlock(ctx.elseDecs, ctx.elseStms, ctx.elseRet);
     }
 
-    private BlockNode buildBlock(List<DecContext> decs, List<StmContext> stms, ExpContext ret) {
+    private BlockExpNode buildBlock(List<DecContext> decs, List<StmContext> stms, ExpContext ret) {
         List<DecNode> decNodes = extractDecs(decs);
         List<StmNode> stmNodes = extractStms(stms);
         ExpNode retExp = (ExpNode) visit(ret);
 
-        return new BlockNode(decNodes, stmNodes, retExp);
+        return new BlockExpNode(decNodes, stmNodes, retExp);
     }
 
     @Override

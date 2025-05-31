@@ -8,6 +8,7 @@ import ast.type.VoidType;
 import semanticAnalysis.SemanticError;
 import semanticAnalysis.SymbolTable;
 
+import java.util.ArrayList;
 import java.util.List;
 
 public class WhileNode extends StmNode {
@@ -20,20 +21,24 @@ public class WhileNode extends StmNode {
     }
 
     @Override
-    public Type typeCheck(SymbolTable symbolTable) {
-        if (!(condition.typeCheck(symbolTable) instanceof BoolType)) {
-            return new ErrorType("Condition isn't a boolean");
+    public Type typeCheck() {
+        Type conditionType = condition.typeCheck();
+        if (!(conditionType instanceof BoolType)) {
+            return new ErrorType("Condition of while loop must be of type Bool, found: " + conditionType);
         }
 
-        if (body.typeCheck(symbolTable) instanceof ErrorType) {
-            return new ErrorType("Error in body of while loop");
+        Type bodyType = body.typeCheck();
+        if (bodyType instanceof ErrorType) {
+            return bodyType;
         }
         return new VoidType();
     }
 
     @Override
-    public List<SemanticError> checkSemantics(SymbolTable st) {
-        return List.of();
+    public List<SemanticError> checkSemantics(SymbolTable st, int nesting) {
+        List<SemanticError> errors = new ArrayList<>(condition.checkSemantics(st, nesting));
+        errors.addAll(body.checkSemantics(st, nesting));
+        return errors;
     }
 
     @Override

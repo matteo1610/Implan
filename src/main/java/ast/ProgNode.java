@@ -1,13 +1,16 @@
 package ast;
 
 import ast.dec.DecNode;
-import ast.dec.VarDecNode;
+import ast.dec.FunDecNode;
 import ast.stm.StmNode;
 import ast.type.ErrorType;
+import ast.type.FunctionType;
 import ast.type.Type;
 import semanticAnalysis.SemanticError;
 import semanticAnalysis.SymbolTable;
+import semanticAnalysis.SymbolTableEntry;
 
+import java.util.ArrayList;
 import java.util.List;
 
 public class ProgNode implements Node {
@@ -22,44 +25,62 @@ public class ProgNode implements Node {
     }
 
     @Override
-    public Type typeCheck(SymbolTable symbolTable) {
-        symbolTable.enterScope();
-
-        if (!typeCheckDeclarations(symbolTable) || !typeCheckStatements(symbolTable)) {
-            symbolTable.exitScope();
-            return new ErrorType("Error in declarations or statements");
-        }
-
-        Type resultType = retExp.typeCheck(symbolTable);
-        symbolTable.exitScope();
-        return resultType;
-    }
-
-    private boolean typeCheckDeclarations(SymbolTable table) {
-        int offset = -1;
+    public Type typeCheck() {
         for (DecNode dec : decs) {
-            if (dec instanceof VarDecNode varDec) {
-                varDec.setOffset(offset--);
-            }
-            if (dec.typeCheck(table) instanceof ErrorType) {
-                return false; // Type mismatch or variable already declared
+            Type type = dec.typeCheck();
+            if (type instanceof ErrorType) {
+                return type; // If any declaration has an error, return ErrorType
             }
         }
-        return true;
-    }
 
-    private boolean typeCheckStatements(SymbolTable table) {
         for (StmNode stm : stms) {
-            if (stm.typeCheck(table) instanceof ErrorType) {
-                return false; // Error in statement type checking
+            Type type = stm.typeCheck();
+            if (type instanceof ErrorType) {
+                return type; // If any statement has an error, return ErrorType
             }
         }
-        return true;
+
+        return retExp.typeCheck();
     }
 
     @Override
-    public List<SemanticError> checkSemantics(SymbolTable st) {
-        return List.of();
+    public List<SemanticError> checkSemantics(SymbolTable st, int nesting) {
+        st.enterScope(); //ambiente della previsita
+        List<SemanticError> errors = new ArrayList<>(checkSemanticsPrevisit(st));
+        st.enterScope(); //aggiungiamo un ambiente vuoto
+        int currentOffset = 1;
+        for (DecNode dec : decs) {
+            errors.addAll(dec.checkSemantics(st, nesting, currentOffset));
+            currentOffset++;
+        }
+
+        for(StmNode stm : stms) {
+            errors.addAll(stm.checkSemantics(st, nesting));
+        }
+
+        errors.addAll(retExp.checkSemantics(st, nesting));
+
+        //
+
+        return errors;
+    }
+
+    private List<SemanticError> checkSemanticsPrevisit(SymbolTable st) {
+        List<SemanticError> errors = new ArrayList<>();
+        for (DecNode dec : decs) {
+            if (dec instanceof FunDecNode) {
+                SymbolTableEntry entry = st.lookupTop(((FunDecNode) dec).getId());
+                if (entry != null) {
+                    errors.add(new SemanticError("Function " + ((FunDecNode) dec).getId() + " already declared"));
+                } else {
+                    List<Type> paramTypes = ((FunDecNode) dec).getParams().stream().map(ParamNode::getType).toList();
+                    Type returnType = ((FunDecNode) dec).getReturnType();
+                    FunctionType functionType = new FunctionType(paramTypes, returnType);
+                    st.addFunction(((FunDecNode) dec).getId(), functionType, 0, 0, "");
+                }
+            }
+        }
+        return errors;
     }
 
     @Override

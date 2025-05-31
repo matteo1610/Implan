@@ -19,21 +19,18 @@ public class SymbolTable {
         environments.pop();
     }
 
-    public boolean addVariable(String id, Type type, int offset) {
-        return addFunction(id, type, offset, null);
+    public boolean addVariable(String id, Type type, int offset, int nesting) {
+        return addFunction(id, type, offset, nesting, null);
     }
 
-    public boolean addFunction(String id, Type type, int offset, String label) {
+    public boolean addFunction(String id, Type type, int offset, int nesting, String label) {
         Map<String, SymbolTableEntry> currentScope = environments.peek();
         if (currentScope == null || currentScope.containsKey(id)) {
             return false; // No scope or function already declared in this scope
         }
-        int currentNestingLevel = environments.size() - 1;
-        currentScope.put(id, new SymbolTableEntry(id, type, offset, currentNestingLevel, label));
+        currentScope.put(id, new SymbolTableEntry(id, type, offset, nesting, label));
         return true;
     }
-
-    // aggiungere un top lookup
 
     public SymbolTableEntry lookup(String id) {
         for (Map<String, SymbolTableEntry> scope : environments) {
@@ -42,5 +39,13 @@ public class SymbolTable {
             }
         }
         return null;
+    }
+
+    public SymbolTableEntry lookupTop(String id) {
+        if (!environments.isEmpty()) {
+            Map<String, SymbolTableEntry> topScope = environments.peek();
+            return topScope.get(id);
+        }
+        return null; // No scopes available
     }
 }

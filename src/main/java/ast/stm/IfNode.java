@@ -8,6 +8,7 @@ import ast.type.VoidType;
 import semanticAnalysis.SemanticError;
 import semanticAnalysis.SymbolTable;
 
+import java.util.ArrayList;
 import java.util.List;
 
 public class IfNode extends StmNode {
@@ -26,24 +27,34 @@ public class IfNode extends StmNode {
     }
 
     @Override
-    public Type typeCheck(SymbolTable symbolTable) {
-        if (!(condition.typeCheck(symbolTable) instanceof BoolType)) {
-            return new ErrorType("Condition isn't a boolean");
+    public Type typeCheck() {
+        Type conditionType = condition.typeCheck();
+        if (!(conditionType instanceof BoolType)) {
+            return new ErrorType("Condition in if statement must be of type Bool, found: " + conditionType);
         }
 
-        if (thenBranch.typeCheck(symbolTable) instanceof ErrorType) {
-            return new ErrorType("Error in then branch");
+        Type thenType = thenBranch.typeCheck();
+        if (thenType instanceof ErrorType) {
+            return thenType;
         }
 
-        if (elseBranch != null && elseBranch.typeCheck(symbolTable) instanceof ErrorType) {
-            return new ErrorType("Error in else branch");
+        if (elseBranch != null) {
+            Type elseType = elseBranch.typeCheck();
+            if (elseType instanceof ErrorType) {
+                return elseType;
+            }
         }
         return new VoidType();
     }
 
     @Override
-    public List<SemanticError> checkSemantics(SymbolTable st) {
-        return List.of();
+    public List<SemanticError> checkSemantics(SymbolTable st, int nesting) {
+        List<SemanticError> errors = new ArrayList<>(condition.checkSemantics(st, nesting));
+        errors.addAll(thenBranch.checkSemantics(st, nesting));
+        if (elseBranch != null) {
+            errors.addAll(elseBranch.checkSemantics(st, nesting));
+        }
+        return errors;
     }
 
     @Override

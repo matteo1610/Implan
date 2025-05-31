@@ -7,6 +7,7 @@ import ast.type.Type;
 import semanticAnalysis.SemanticError;
 import semanticAnalysis.SymbolTable;
 
+import java.util.ArrayList;
 import java.util.List;
 
 public class BinaryOpNode extends ExpNode {
@@ -21,26 +22,32 @@ public class BinaryOpNode extends ExpNode {
     }
 
     @Override
-    public Type typeCheck(SymbolTable symbolTable) {
-        Type leftType = left.typeCheck(symbolTable);
-        Type rightType = right.typeCheck(symbolTable);
+    public Type typeCheck() {
+        Type leftType = left.typeCheck();
+        Type rightType = right.typeCheck();
 
         if (!leftType.equals(rightType)) {
             return new ErrorType("Type mismatch in binary operation");
         }
 
         return switch (operator) {
-            case "+", "-", "*", "/" -> (leftType instanceof IntType) ? new IntType() : new ErrorType("Non-integer types in arithmetic operation");
-            case "<", "<=", ">", ">=" -> (leftType instanceof IntType) ? new BoolType() : new ErrorType("Non-integer types in comparison operation");
-            case "==", "!=" -> (leftType instanceof IntType || leftType instanceof BoolType) ? new BoolType() : new ErrorType("Non-integer or non-boolean types in equality operation");
-            case "&&", "||" -> (leftType instanceof BoolType) ? new BoolType() : new ErrorType("Non-boolean types in logical operation");
+            case "+", "-", "*", "/" -> (leftType instanceof IntType)
+                    ? new IntType() : new ErrorType("Non-integer types in arithmetic operation");
+            case "<", "<=", ">", ">=" -> (leftType instanceof IntType)
+                    ? new BoolType() : new ErrorType("Non-integer types in comparison operation");
+            case "==", "!=" -> (leftType instanceof IntType || leftType instanceof BoolType)
+                    ? new BoolType() : new ErrorType("Non-integer or non-boolean types in equality operation");
+            case "&&", "||" -> (leftType instanceof BoolType)
+                    ? new BoolType() : new ErrorType("Non-boolean types in logical operation");
             default -> new ErrorType("Unknown operator: " + operator);
         };
     }
 
     @Override
-    public List<SemanticError> checkSemantics(SymbolTable st) {
-        return List.of();
+    public List<SemanticError> checkSemantics(SymbolTable st, int nesting) {
+        List<SemanticError> errors = new ArrayList<>(left.checkSemantics(st, nesting));
+        errors.addAll(right.checkSemantics(st, nesting));
+        return errors;
     }
 
     @Override

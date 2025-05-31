@@ -24,12 +24,12 @@ public class ParamNode implements Node {
     }
 
     @Override
-    public Type typeCheck(SymbolTable symbolTable) {
+    public Type typeCheck() {
         return type;
     }
 
     @Override
-    public List<SemanticError> checkSemantics(SymbolTable st) {
+    public List<SemanticError> checkSemantics(SymbolTable st, int nesting) {
         return List.of();
     }
 

@@ -7,6 +7,7 @@ import org.antlr.v4.runtime.CommonTokenStream;
 import org.antlr.v4.runtime.tree.ParseTree;
 import parser.gen.ImpLanLexer;
 import parser.gen.ImpLanParser;
+import semanticAnalysis.SemanticError;
 import semanticAnalysis.SymbolTable;
 import vm.ExecuteVM;
 import vm.SVMVisitorImpl;
@@ -14,11 +15,12 @@ import vm.gen.SVMLexer;
 import vm.gen.SVMParser;
 
 import java.io.*;
+import java.util.List;
 
 public class Main {
     public static void main(String[] args) throws IOException {
         testExecution();
-        testCodeGeneration();
+        //testCodeGeneration();
     }
 
     private static void testExecution() throws IOException {
@@ -40,20 +42,31 @@ public class Main {
         System.out.println("\n --- AST --- ");
         System.out.println(ast.toPrint(""));
 
-        // Type Checking
+        // Check Semantics
         SymbolTable symbolTable = new SymbolTable();
-        System.out.println("\n --- Type Checking --- ");
-        var result = ast.typeCheck(symbolTable);
+        System.out.println("\n --- Semantic Analysis --- ");
+        List<SemanticError> errors = ast.checkSemantics(symbolTable, 1);
+        for (SemanticError error : errors) {
+            System.out.println(error);
+        }
 
-        System.out.println("\n --- AST --- ");
+        if (!errors.isEmpty()) return;
+
+        // Type Checking
+        System.out.println("\n --- Type Checking --- ");
+        var result = ast.typeCheck();
+
+        //System.out.println("\n --- AST --- ");
         System.out.println(result.toPrint(""));
 
+        /*
         //codegen
         String code = ast.codeGeneration();
         String fileOut = "test.asm";
         BufferedWriter bufferedWriter = new BufferedWriter(new FileWriter(fileOut));
         bufferedWriter.write(code);
         bufferedWriter.close();
+        */
 
     }
 

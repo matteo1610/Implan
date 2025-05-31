@@ -4,7 +4,6 @@ import ast.type.BoolType;
 import ast.type.ErrorType;
 import ast.type.IntType;
 import ast.type.Type;
-import jdk.jshell.spi.ExecutionControl;
 import semanticAnalysis.SemanticError;
 import semanticAnalysis.SymbolTable;
 import vm.SimpLanlib;
@@ -21,19 +20,21 @@ public class UnaryOpNode extends ExpNode {
     }
 
     @Override
-    public Type typeCheck(SymbolTable symbolTable) {
-        Type expType = exp.typeCheck(symbolTable);
+    public Type typeCheck() {
+        Type expType = exp.typeCheck();
 
         return switch (operator) {
-            case "!" -> (expType instanceof BoolType) ? new BoolType() : new ErrorType("Type Error: Expected boolean type for '!' operator");
-            case "-", "+" -> (expType instanceof IntType) ? new IntType() : new ErrorType("Type Error: Expected integer type for unary operator '" + operator + "'");
+            case "!" -> (expType instanceof BoolType)
+                    ? new BoolType() : new ErrorType("Type Error: Expected boolean type for '!' operator");
+            case "-", "+" -> (expType instanceof IntType)
+                    ? new IntType() : new ErrorType("Type Error: Expected integer type for unary operator '" + operator + "'");
             default -> new ErrorType("Type Error: Unknown unary operator '" + operator + "'");
         };
     }
 
     @Override
-    public List<SemanticError> checkSemantics(SymbolTable st) {
-        return List.of();
+    public List<SemanticError> checkSemantics(SymbolTable st, int nesting) {
+        return exp.checkSemantics(st, nesting);
     }
 
     @Override

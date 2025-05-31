@@ -10,6 +10,7 @@ import ast.type.VoidType;
 import semanticAnalysis.SemanticError;
 import semanticAnalysis.SymbolTable;
 
+import java.util.ArrayList;
 import java.util.List;
 
 public class FunDecNode extends DecNode {
@@ -32,57 +33,94 @@ public class FunDecNode extends DecNode {
         this.returnExp = returnExp;
     }
 
+    public String getId() {
+        return id;
+    }
+
+    public Type getReturnType() {
+        return returnType;
+    }
+
+    public List<ParamNode> getParams() {
+        return params;
+    }
+
+    public String getLabel() {
+        return label;
+    }
+
     public void setLabel(String label) {
         this.label = label;
     }
 
     @Override
-    public Type typeCheck(SymbolTable symbolTable) {
-        if(!symbolTable.addFunction(id, buildFunctionType(), 0, label)) {
-            return new ErrorType("Function " + id + " already declared");
+    public Type typeCheck() {
+        if (returnExp != null) {
+            Type expType = returnExp.typeCheck();
+            if (!expType.equals(returnType)) {
+                return new ErrorType("Return type mismatch in function " + id);
+            }
+            
+            for (DecNode dec : localDecs) {
+                Type decType = dec.typeCheck();
+                if (decType instanceof ErrorType) {
+                    return decType; // If any local declaration has an error, return ErrorType
+                }
+            }
+
+            for (StmNode stm : bodyStms) {
+                Type stmType = stm.typeCheck();
+                if (stmType instanceof ErrorType) {
+                    return stmType; // If any statement has an error, return ErrorType
+                }
+            }
         }
 
-        symbolTable.enterScope();
-        registerParams(symbolTable);
-        registerLocalDeclarations(symbolTable);
-        typeCheckBodyStatements(symbolTable);
-        symbolTable.exitScope();
-
-        if (!returnType.equals(returnExp.typeCheck(symbolTable))) {
-            return new ErrorType("Return type mismatch in function " + id);
-        }
         return new VoidType();
     }
 
-    private FunctionType buildFunctionType() {
-        List<Type> paramTypes = params.stream().map(ParamNode::getType).toList();
-        return new FunctionType(paramTypes, returnType);
-    }
-
-    private void registerParams(SymbolTable table) {
-        int offset = 1;
-        for (ParamNode param : params) {
-            table.addVariable(param.getId(), param.getType(), offset++);
-        }
-    }
-
-    private void registerLocalDeclarations(SymbolTable table) {
-        int offset = -1;
-        for (DecNode dec : localDecs) {
-            if (dec instanceof VarDecNode varDec) {
-                varDec.setOffset(offset--);
-            }
-            dec.typeCheck(table);
-        }
-    }
-
-    private void typeCheckBodyStatements(SymbolTable table) {
-        bodyStms.forEach(stm -> stm.typeCheck(table));
+    @Override
+    public List<SemanticError> checkSemantics(SymbolTable st, int nesting) {
+        return List.of();
     }
 
     @Override
-    public List<SemanticError> checkSemantics(SymbolTable st) {
-        return List.of();
+    public List<SemanticError> checkSemantics(SymbolTable st, int nesting, int offset) {
+        List<SemanticError> errors = new ArrayList<>();
+
+        if (st.lookupTop(id) != null) { //verifico se la funzione è in domtop
+            errors.add(new SemanticError("Function " + id + " already declared"));
+        } else {
+            //Creo il tipo della funzione
+            List<Type> paramTypes = params.stream().map(ParamNode::getType).toList();
+            FunctionType functionType = new FunctionType(paramTypes, returnType);
+
+            st.enterScope(); //aggiungiamo ambiente vuoto per la funzione
+            int parOffset = 1;
+            for (ParamNode dec : params){ //aggiungiamo i parametri alla ST
+                if (!st.addVariable(dec.getId(), dec.getType(), parOffset, nesting+1)) {
+                    errors.add(new SemanticError(dec.getId() + "Already declared in function " + id));
+                }
+                parOffset++;
+            }
+            parOffset++; //aumentiamo l'offset di uno poichè nell'AR è presente il Return Address
+            //aggiungiamo le dichiarazioni locali
+            for (DecNode dec : localDecs){
+                errors.addAll(dec.checkSemantics(st, nesting + 1, parOffset++));
+            }
+            //checksemantic stmt
+            for (StmNode stm : bodyStms) {
+                errors.addAll(stm.checkSemantics(st, nesting + 1));
+            }
+            //checksemantic exp
+            if(returnExp != null){
+                errors.addAll(returnExp.checkSemantics(st, nesting + 1));
+            }
+            st.exitScope();
+            //aggiungiamo il tipo della funzione a ST
+            st.addFunction(id, functionType, offset, nesting, label);
+        }
+        return errors;
     }
 
     @Override

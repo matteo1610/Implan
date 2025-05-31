@@ -8,11 +8,13 @@ import semanticAnalysis.SemanticError;
 import semanticAnalysis.SymbolTableEntry;
 import semanticAnalysis.SymbolTable;
 
+import java.util.ArrayList;
 import java.util.List;
 
 public class AssignNode extends StmNode {
     private final String id;
     private final ExpNode exp;
+    private Type type;
 
     public AssignNode(String id, ExpNode exp) {
         this.id = id;
@@ -20,22 +22,24 @@ public class AssignNode extends StmNode {
     }
 
     @Override
-    public Type typeCheck(SymbolTable symbolTable) {
-        SymbolTableEntry entry = symbolTable.lookup(id);
-        if (entry == null || entry.isFunction()) {
-            return new ErrorType("Variable isn't found or is a function");
+    public Type typeCheck() {
+        Type expType = exp.typeCheck();
+        if (expType.equals(type)) {
+            return new VoidType();
         }
-
-        Type expType = exp.typeCheck(symbolTable);
-        if (!entry.type().equals(expType)) {
-            return new ErrorType("Type mismatch");
-        }
-        return new VoidType();
+        return new ErrorType("Type mismatch in assignment: expected " + type + ", found " + expType);
     }
 
     @Override
-    public List<SemanticError> checkSemantics(SymbolTable st) {
-        return List.of();
+    public List<SemanticError> checkSemantics(SymbolTable st, int nesting) {
+        SymbolTableEntry entry = st.lookup(id);
+        List<SemanticError> errors = new ArrayList<>(exp.checkSemantics(st, nesting));
+        if (entry == null || entry.isFunction()) {
+            return List.of(new SemanticError("Variable " + id + " not declared or is a function"));
+        }
+        type = entry.type();
+        errors.addAll(exp.checkSemantics(st, nesting));
+        return errors;
     }
 
     @Override

@@ -21,14 +21,14 @@ public class IfExpNode extends ExpNode {
     }
 
     @Override
-    public Type typeCheck(SymbolTable symbolTable) {
-        Type guardType = guard.typeCheck(symbolTable);
+    public Type typeCheck() {
+        Type guardType = guard.typeCheck();
         if (!(guardType instanceof BoolType)) {
             return new ErrorType("Guard expression must be of type Bool");
         }
 
-        Type thenType = thenBranch.typeCheck(symbolTable);
-        Type elseType = elseBranch.typeCheck(symbolTable);
+        Type thenType = thenBranch.typeCheck();
+        Type elseType = elseBranch.typeCheck();
         if (thenType.equals(elseType)) {
             return thenType;
         }
@@ -41,7 +41,7 @@ public class IfExpNode extends ExpNode {
     }
 
     @Override
-    public List<SemanticError> checkSemantics(SymbolTable st) {
+    public List<SemanticError> checkSemantics(SymbolTable st, int nesting) {
         return List.of();
     }
 

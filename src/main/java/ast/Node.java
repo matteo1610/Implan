@@ -8,9 +8,9 @@ import java.util.List;
 
 public interface Node {
 
-    Type typeCheck(SymbolTable symbolTable);
+    Type typeCheck();
 
-    List<SemanticError> checkSemantics(SymbolTable st);
+    List<SemanticError> checkSemantics(SymbolTable st, int nesting);
 
     String codeGeneration();
 
