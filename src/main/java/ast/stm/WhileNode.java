@@ -7,6 +7,7 @@ import ast.type.Type;
 import ast.type.VoidType;
 import semanticAnalysis.SemanticError;
 import semanticAnalysis.SymbolTable;
+import vm.SimpLanlib;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -43,7 +44,19 @@ public class WhileNode extends StmNode {
 
     @Override
     public String codeGeneration() {
-        return "";
+        String code ="";
+        String while_label = SimpLanlib.freshLabel();
+        String end_label = SimpLanlib.freshLabel();
+
+        code += while_label+":\n" +
+                condition.codeGeneration()+
+                "storei T1 0\n" +
+                "beq A0 T1 "+end_label+"\n" +
+                body.codeGeneration()+
+                "b "+while_label+"\n"+
+                end_label+":\n";
+
+        return code;
     }
 
     @Override

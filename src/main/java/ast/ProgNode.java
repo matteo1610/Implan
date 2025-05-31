@@ -9,6 +9,7 @@ import ast.type.Type;
 import semanticAnalysis.SemanticError;
 import semanticAnalysis.SymbolTable;
 import semanticAnalysis.SymbolTableEntry;
+import vm.SimpLanlib;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -76,7 +77,8 @@ public class ProgNode implements Node {
                     List<Type> paramTypes = ((FunDecNode) dec).getParams().stream().map(ParamNode::getType).toList();
                     Type returnType = ((FunDecNode) dec).getReturnType();
                     FunctionType functionType = new FunctionType(paramTypes, returnType);
-                    st.addFunction(((FunDecNode) dec).getId(), functionType, 0, 0, "");
+                    ((FunDecNode) dec).setLabel(SimpLanlib.freshFunLabel());
+                    st.addFunction(((FunDecNode) dec).getId(), functionType, 0, 0, ((FunDecNode) dec).getLabel());
                 }
             }
         }
@@ -85,12 +87,24 @@ public class ProgNode implements Node {
 
     @Override
     public String codeGeneration() {
-        String code = "";
+        String code =   "// stack init\n" +
+                        "move SP FP\n" +
+                        "pushr FP\n"+
+                        "move SP AL\n" +
+                        "pushr AL\n\n";
         //codegen dec
+        for(DecNode dec: decs){
+            code += dec.codeGeneration();
+        }
         //codegen stm
         //codegen exp
         code += retExp.codeGeneration();
+
+        code += "//clearing stack\n" +
+                "addi SP "+(decs.size()+2)+"\n";
+
         code += "halt\n";
+        code += SimpLanlib.getCode();
         return code;
     }
 

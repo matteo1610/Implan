@@ -10,6 +10,9 @@ import java.util.List;
 public class IdNode extends ExpNode {
     private final String id;
     private Type type;
+    private int offset;
+    private int nesting;
+    private int currentNesting;
 
     public IdNode(String id) {
         this.id = id;
@@ -32,7 +35,13 @@ public class IdNode extends ExpNode {
 
     @Override
     public String codeGeneration() {
-        return "";
+        String code = "move AL T1\n";
+
+        for(int i=0; i<currentNesting-nesting; i++){
+            code += "store T1 0(T1)\n";
+        }
+        System.out.println("offset di x "+offset);
+        return code + "store A0 -"+offset+"(T1)\n";
     }
 
     @Override

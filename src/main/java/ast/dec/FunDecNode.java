@@ -10,6 +10,7 @@ import ast.type.VoidType;
 import semanticAnalysis.SemanticError;
 import semanticAnalysis.SymbolTable;
 import semanticAnalysis.SymbolTableEntry;
+import vm.SimpLanlib;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -96,7 +97,8 @@ public class FunDecNode extends DecNode {
                     List<Type> paramTypes = ((FunDecNode) dec).getParams().stream().map(ParamNode::getType).toList();
                     Type returnType = ((FunDecNode) dec).getReturnType();
                     FunctionType functionType = new FunctionType(paramTypes, returnType);
-                    st.addFunction(((FunDecNode) dec).getId(), functionType, 0, 0, "");
+                    ((FunDecNode) dec).setLabel(SimpLanlib.freshFunLabel());
+                    st.addFunction(((FunDecNode) dec).getId(), functionType, 0, 0, ((FunDecNode) dec).getLabel());
                 }
             }
         }
@@ -148,7 +150,35 @@ public class FunDecNode extends DecNode {
 
     @Override
     public String codeGeneration() {
-        return "";
+        String decsCode ="";
+        for(DecNode dec: localDecs){
+            decsCode += dec.codeGeneration();
+        }
+        String stmsCode ="";
+        for(StmNode stm : bodyStms){
+            stmsCode += stm.codeGeneration();
+        }
+        String expCode ="";
+        if(returnExp != null)
+            expCode = returnExp.codeGeneration();
+        SimpLanlib.putCode(
+                label+":\n"+
+                "pushr RA\n" +
+                decsCode+
+                stmsCode+
+                expCode+
+                "//removing local variables\n"+
+                "addi SP "+localDecs.size()+"\n"+
+                "//resuming stack\n"+
+                "popr RA\n" +
+                "addi SP "+params.size()+"\n"+
+                "pop\n"+
+                "popr FP\n"+
+                "move FP AL\n"+
+                "subi AL 1\n"+
+                "rsub RA\n");
+
+        return "push "+label+"\n";
     }
 
     @Override

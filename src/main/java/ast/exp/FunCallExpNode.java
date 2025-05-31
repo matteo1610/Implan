@@ -5,6 +5,7 @@ import ast.type.Type;
 import semanticAnalysis.SemanticError;
 import semanticAnalysis.SymbolTableEntry;
 import semanticAnalysis.SymbolTable;
+import vm.SimpLanlib;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -13,6 +14,9 @@ public class FunCallExpNode extends ExpNode {
     private final String id;
     private final List<ExpNode> args;
     private FunctionType type;
+    private int nesting;
+    private int currentNesting;
+    private String label;
 
     public FunCallExpNode(String id, List<ExpNode> args) {
         this.id = id;
@@ -43,7 +47,30 @@ public class FunCallExpNode extends ExpNode {
 
     @Override
     public String codeGeneration() {
-        return "";
+        String deference = "";
+        for (int i=0; i<currentNesting-nesting; i++){
+            deference += "store T1 0(T1)\n";
+        }
+
+        String argsGen ="";
+        for(ExpNode exp : args){
+            argsGen +=   exp.codeGeneration()+
+                        "pushr A0\n";
+        }
+
+
+        String code =   "pushr FP\n" +
+                        "move AL T1\n"+
+                        deference+
+                        "pushr T1\n" +
+                        argsGen+
+                        "move SP FP\n"+
+                        "addi FP "+(args.size()+2)+"\n"+
+                        "move FP AL\n"+
+                        "subi AL 1\n"+
+                        "jsub "+label+"\n"
+                        ;
+        return code;
     }
 
     @Override

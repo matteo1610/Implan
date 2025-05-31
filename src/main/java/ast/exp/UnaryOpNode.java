@@ -25,7 +25,7 @@ public class UnaryOpNode extends ExpNode {
 
         return switch (operator) {
             case "!" -> (expType instanceof BoolType)
-                    ? new BoolType() : new ErrorType("Type Error: Expected boolean type for '!' operator");
+                    ? new BoolType() : new ErrorType("Type Error: Expected boolean type for '!' operator but found: "+expType+" On exp: "+exp.toPrint(""));
             case "-", "+" -> (expType instanceof IntType)
                     ? new IntType() : new ErrorType("Type Error: Expected integer type for unary operator '" + operator + "'");
             default -> new ErrorType("Type Error: Unknown unary operator '" + operator + "'");
@@ -43,7 +43,8 @@ public class UnaryOpNode extends ExpNode {
             case "!":
                 String true_branch = SimpLanlib.freshLabel();
                 String end_branch = SimpLanlib.freshLabel();
-                return  exp.codeGeneration()+
+                return  "// !exp\n"+
+                        exp.codeGeneration()+
                         "storei T1 1\n" +
                         "beq A0 T1 "+true_branch+"\n"+
                         "   storei A0 1\n" +

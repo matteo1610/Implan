@@ -6,6 +6,7 @@ import ast.type.IntType;
 import ast.type.Type;
 import semanticAnalysis.SemanticError;
 import semanticAnalysis.SymbolTable;
+import vm.SimpLanlib;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -62,10 +63,9 @@ public class BinaryOpNode extends ExpNode {
 
         //codeGen Operator
         switch (operator) {
-            case "+", "-", "*", "/" -> code += codeGenAritmetic();
-            //case "<", "<=", ">", ">=";
-            //case "==", "!=" -> (leftType instanceof IntType || leftType instanceof BoolType) ? new BoolType() : new ErrorType("Non-integer or non-boolean types in equality operation");
-            //case "&&", "||" -> (leftType instanceof BoolType) ? new BoolType() : new ErrorType("Non-boolean types in logical operation");
+            case "+", "-", "*", "/" -> code += codeGenArithmetic();
+            case "<", "<=", ">", ">=", "==", "!=" -> code += codeGenComp();
+            case "&&", "||" -> code += codeGenBooleanComp();
             default -> new ErrorType("Unknown operator: " + operator);
         };
 
@@ -101,4 +101,75 @@ public class BinaryOpNode extends ExpNode {
         }
         return code + "popr A0 \n";
     }
+
+    private String codeGenComp(){
+        String code ="";
+        String true_branch = SimpLanlib.freshLabel();
+        String end_branch = SimpLanlib.freshLabel();
+        switch (operator){
+            case "<":
+                code += "addi T1 1 \n" +
+                        "bleq T1 A0 "+true_branch+"\n";
+                break;
+            case "<=":
+                code += "bleq T1 A0 "+true_branch+"\n";
+                break;
+            case ">":
+                code += "addi A0 1\n" +
+                        "bleq A0 T1 "+true_branch+"\n";
+                break;
+            case ">=":
+                code += "bleq A0 T1 "+true_branch+"\n";
+                break;
+            case "==":
+                code += "beq A0 T1 "+true_branch+"\n";
+                break;
+            case "!=":
+                code += "beq A0 T1 "+true_branch+"\n";
+                break;
+            default:
+                break;
+        }
+
+        if(operator.equals("!=")){
+            code += "   storei A0 1\n" +
+                    "   b "+end_branch+"\n" +
+                    true_branch+":\n" +
+                    "   storei A0 0\n" +
+                    end_branch+":\n";
+        }else{
+            code += "   storei A0 0\n" +
+                    "   b "+end_branch+"\n" +
+                    true_branch+":\n" +
+                    "   storei A0 1\n" +
+                    end_branch+":\n";
+        }
+        return code;
+    }
+
+    private String codeGenBooleanComp(){
+        String code = "";
+        String true_branch = SimpLanlib.freshLabel();
+        String end_branch = SimpLanlib.freshLabel();
+        if(operator.equals("&&")){
+            code += "mul A0 T1\n" +
+                    "popr A0\n" +
+                    "storei T1 1\n" +
+                    "bleq T1 A0 "+true_branch+"\n";
+        } else if(operator.equals("||")) {
+            code += "add A0 T1\n" +
+                    "popr A0\n" +
+                    "storei T1 1\n" +
+                    "bleq T1 A0 "+true_branch+"\n";
+        }
+
+        code += "   storei A0 0\n" +
+                "   b "+end_branch+"\n" +
+                true_branch+":\n" +
+                "   storei A0 1\n" +
+                end_branch+":\n";
+
+        return code;
+    }
+
 }

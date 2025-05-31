@@ -7,6 +7,7 @@ import ast.type.Type;
 import ast.type.VoidType;
 import semanticAnalysis.SemanticError;
 import semanticAnalysis.SymbolTable;
+import vm.SimpLanlib;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -59,7 +60,22 @@ public class IfNode extends StmNode {
 
     @Override
     public String codeGeneration() {
-        return "";
+        String false_branch = SimpLanlib.freshLabel();
+        String end_branch = SimpLanlib.freshLabel();
+
+        String elseCode = "";
+        if(elseBranch != null)
+            elseCode = elseBranch.codeGeneration();
+
+        return  condition.codeGeneration()+
+                "storei T1 0\n"+
+                "beq A0 T1 "+false_branch+"\n"+
+                "//true branch\n"+
+                thenBranch.codeGeneration()+
+                "b "+end_branch+"\n"+
+                false_branch+":\n"+
+                elseCode +
+                end_branch+":\n";
     }
 
     @Override

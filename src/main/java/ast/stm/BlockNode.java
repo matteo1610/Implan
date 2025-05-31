@@ -10,6 +10,7 @@ import ast.type.VoidType;
 import semanticAnalysis.SemanticError;
 import semanticAnalysis.SymbolTable;
 import semanticAnalysis.SymbolTableEntry;
+import vm.SimpLanlib;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -74,7 +75,8 @@ public class BlockNode extends StmNode {
                     List<Type> paramTypes = ((FunDecNode) dec).getParams().stream().map(ParamNode::getType).toList();
                     Type returnType = ((FunDecNode) dec).getReturnType();
                     FunctionType functionType = new FunctionType(paramTypes, returnType);
-                    st.addFunction(((FunDecNode) dec).getId(), functionType, 0, 0, "");
+                    ((FunDecNode) dec).setLabel(SimpLanlib.freshFunLabel());
+                    st.addFunction(((FunDecNode) dec).getId(), functionType, 0, 0, ((FunDecNode) dec).getLabel());
                 }
             }
         }
@@ -83,7 +85,25 @@ public class BlockNode extends StmNode {
 
     @Override
     public String codeGeneration() {
-        return "";
+        String code =   "pushr FP\n" +
+                "pushr AL\n";
+        for(DecNode dec: decs){
+            code += dec.codeGeneration();
+        }
+        code+= "move SP FP\n";
+        code+= "addi FP "+(decs.size()+2)+"\n";
+        code+= "move FP AL\n";
+        code+= "subi AL 1\n";
+
+        //codegen stm
+        for(StmNode stm: stms){
+            code += stm.codeGeneration();
+        }
+
+        code += "addi SP "+decs.size()+"\n";
+        code += "popr AL\n";
+        code += "popr FP\n";
+        return code;
     }
 
     @Override

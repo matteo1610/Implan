@@ -51,7 +51,8 @@ public class VarDecNode extends DecNode {
 
     @Override
     public String codeGeneration() {
-        return null;
+        return  exp.codeGeneration()+"\n"+
+                "pushr A0\n";
     }
 
     @Override

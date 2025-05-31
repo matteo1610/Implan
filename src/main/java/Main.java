@@ -1,5 +1,6 @@
 import ast.ImpLanVisitorImpl;
 import ast.Node;
+import ast.type.ErrorType;
 import org.antlr.v4.runtime.ANTLRInputStream;
 import org.antlr.v4.runtime.CharStream;
 import org.antlr.v4.runtime.CharStreams;
@@ -20,7 +21,7 @@ import java.util.List;
 public class Main {
     public static void main(String[] args) throws IOException {
         testExecution();
-        //testCodeGeneration();
+
     }
 
     private static void testExecution() throws IOException {
@@ -59,15 +60,16 @@ public class Main {
         //System.out.println("\n --- AST --- ");
         System.out.println(result.toPrint(""));
 
-        /*
+        if(result instanceof ErrorType) return;
+
         //codegen
         String code = ast.codeGeneration();
         String fileOut = "test.asm";
         BufferedWriter bufferedWriter = new BufferedWriter(new FileWriter(fileOut));
         bufferedWriter.write(code);
         bufferedWriter.close();
-        */
 
+        testCodeGeneration();
     }
 
     private static void testCodeGeneration() throws IOException {

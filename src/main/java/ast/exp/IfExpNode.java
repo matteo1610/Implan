@@ -6,6 +6,7 @@ import ast.type.ErrorType;
 import ast.type.Type;
 import semanticAnalysis.SemanticError;
 import semanticAnalysis.SymbolTable;
+import vm.SimpLanlib;
 
 import java.util.List;
 
@@ -37,7 +38,18 @@ public class IfExpNode extends ExpNode {
 
     @Override
     public String codeGeneration() {
-        return "";
+        String false_branch = SimpLanlib.freshLabel();
+        String end_branch = SimpLanlib.freshLabel();
+
+        return  guard.codeGeneration()+
+                "storei T1 0\n"+
+                "beq A0 T1 "+false_branch+"\n"+
+                "//true branch\n"+
+                thenBranch.codeGeneration()+
+                "b "+end_branch+"\n"+
+                false_branch+":\n"+
+                elseBranch.codeGeneration() +
+                end_branch+":\n";
     }
 
     @Override

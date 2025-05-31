@@ -15,6 +15,9 @@ public class AssignNode extends StmNode {
     private final String id;
     private final ExpNode exp;
     private Type type;
+    private int offset;
+    private int nesting;
+    private int currentNesting;
 
     public AssignNode(String id, ExpNode exp) {
         this.id = id;
@@ -44,7 +47,13 @@ public class AssignNode extends StmNode {
 
     @Override
     public String codeGeneration() {
-        return "";
+        String code = exp.codeGeneration() +
+                    "move AL T1\n";
+        for(int i=0; i<currentNesting-nesting; i++)
+            code += "store T1 0(T1)\n";
+
+        code += "load A0 -"+offset+"(T1)\n";
+        return code;
     }
 
     @Override
