@@ -1,0 +1,90 @@
+{
+    int result = 0 ;
+    bool globalBool = true ;
+    int global = 1 ;
+
+    int a = 5 + 3 * 2 ;                      // a = 5 + 6 = 11
+    bool b = !(a < 10 || a >= 20) && true ; // a = 11 → false || false → !false = true → b = true
+
+    int max(int x, int y) {
+        if (x > y) x else y
+    }
+
+    int fact(int n) {
+        if (n == 0) 1 else n * fact(n - 1)
+    }
+
+    void incGlobal() {
+        result = result + 1 ;
+    }
+
+    int nested(int a) {
+        int twice(int x) {
+            x + x
+        }
+        int square(int y) {
+            y * y
+        }
+        square(twice(a))               // nested(2) = square(4) = 16
+    }
+
+    int opTest(int x, int y) {
+        int tmp = 0 ;
+        if ((x != y && x <= y) || false) {  // 3 == 3 → false → else branch
+            tmp = x + y ;
+        } else {
+            tmp = - (x - y) ;              // -(3 - 3) = 0
+        }
+        tmp
+    }
+
+    void loopTest() {
+        int i = 0 ;
+        while (i < 5) {
+            i = i + 1 ;
+            result = result + i ;      // Adds 1 + 2 + 3 + 4 + 5 = 15
+        }
+    }
+
+    int cond = if (true && !false) 100 else 0 ; // 100
+
+    int shadow(int x) {
+        int result = x + 1 ;           // Shadows outer result, returns 6 if x = 5
+        result
+    }
+
+    void ping(int n) {
+        if (n > 0) {
+            pong(n - 1) ;
+        }
+    }
+
+    void pong(int n) {
+        if (n > 0) {
+            ping(n - 1) ;
+        }
+    }
+
+    void bump() {
+        result = result + 999 ;        // +999
+    }
+
+    bool lazy = false && true ;       // false (short-circuit)
+    bool logic = !((true || false) && (false || !true)) ; // !((true) && (false)) = !false = true
+
+    int mix(int a, int b, int c) {
+        if (a + b > c) a * b else a + b + c  // 2 + 3 > 4 → 2 * 3 = 6
+    }
+
+    incGlobal() ;                     // result = 1
+    result = result + fact(4) ;       // +24 → 1 + 24 = 25
+    result = result + max(7, 3) ;     // +7  → 25 + 7 = 32
+    result = result + nested(2) ;     // +16 → 32 + 16 = 48
+    result = result + opTest(3, 3) ;  // +0  → 48 + 0 = 48
+    loopTest() ;                      // +15 → 48 + 15 = 63
+    result = result + shadow(5) ;     // +6  → 63 + 6 = 69
+    ping(4) ;                         // no effect on result
+    bump() ;                          // +999 → 69 + 999 = 1068
+    result = result + mix(2, 3, 4) ;  // +6   → 1068 + 6 = 1074
+    result + cond ;                   // +100 = final result = 1174
+}

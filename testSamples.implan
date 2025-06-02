@@ -1,6 +1,5 @@
-/*
-{ int x = 5 ; x = x+1 ; x+7 }
 
+{ int x = 5 ; x = x+1 ; x+7 } // res = 13
 
 { int f(int x, int y){ x + y - 1 }
   int y = 3 ;
@@ -14,14 +13,12 @@
   g(7) // res = 11
 }
 
-
 { int product(int m, int n){ if (n == 0) 0
                  else if (n == 1) m
                  else m + product(m, n-1)
   }
   product(5,2) // res = 10
 }
-
 
 { int product(int m, int n){
                  int result = 0 ;
@@ -31,7 +28,7 @@
                  }
                  result
   }
-  product(5,10) // res = 10
+  product(5,10) // res = 50
 }
 
 
@@ -43,8 +40,7 @@
     }
     void g(int z){ h(z-1) ; }
     x // res = 1
-}*/
-
+}
 
 {   int x = 10 ;
     void h(int y){
@@ -55,5 +51,4 @@
     }
     h(x);
     x
-}/*
-*/
+} // res = 18

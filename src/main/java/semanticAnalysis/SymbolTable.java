@@ -41,11 +41,11 @@ public class SymbolTable {
         return null;
     }
 
-    public SymbolTableEntry lookupTop(String id) {
-        if (!environments.isEmpty()) {
-            Map<String, SymbolTableEntry> topScope = environments.peek();
+    public SymbolTableEntry topLookup(String id) {
+        Map<String, SymbolTableEntry> topScope = environments.peek();
+        if (topScope != null && topScope.containsKey(id)) {
             return topScope.get(id);
         }
-        return null; // No scopes available
+        return null;
     }
 }

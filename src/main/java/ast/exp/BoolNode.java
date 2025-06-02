@@ -15,21 +15,18 @@ public class BoolNode extends ExpNode {
     }
 
     @Override
+    public List<SemanticError> checkSemantics(SymbolTable symbolTable, int nesting) {
+        return List.of();
+    }
+
+    @Override
     public Type typeCheck() {
         return new BoolType();
     }
 
     @Override
-    public List<SemanticError> checkSemantics(SymbolTable st, int nesting) {
-        return List.of();
-    }
-
-    @Override
     public String codeGeneration() {
-        if(value)
-            return "storei A0 1\n";
-        else
-            return "storei A0 0\n";
+        return "storei A0 " + (value ? "1" : "0") + "\n";
     }
 
     @Override

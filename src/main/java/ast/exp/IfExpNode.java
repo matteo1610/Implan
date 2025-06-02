@@ -23,49 +23,51 @@ public class IfExpNode extends ExpNode {
     }
 
     @Override
+    public List<SemanticError> checkSemantics(SymbolTable symbolTable, int nesting) {
+        List<SemanticError> errors = new ArrayList<>(guard.checkSemantics(symbolTable, nesting));
+        errors.addAll(thenBranch.checkSemantics(symbolTable, nesting));
+        errors.addAll(elseBranch.checkSemantics(symbolTable, nesting));
+        return errors;
+    }
+
+    @Override
     public Type typeCheck() {
         Type guardType = guard.typeCheck();
         if (!(guardType instanceof BoolType)) {
-            return new ErrorType("Guard expression must be of type Bool");
+            return new ErrorType("Type error: the guard of an if-expression must be boolean, found " + guardType);
         }
 
         Type thenType = thenBranch.typeCheck();
         Type elseType = elseBranch.typeCheck();
-        if (thenType.equals(elseType)) {
-            return thenType;
+        if (!thenType.equals(elseType)) {
+            return new ErrorType("Type error: then and else branches must have the same type. Found: " +
+                    thenType + " and " + elseType);
         }
-        return new ErrorType("Then and else branches must have the same type");
+        return thenType;
     }
 
     @Override
     public String codeGeneration() {
-        String false_branch = SimpLanlib.freshLabel();
-        String end_branch = SimpLanlib.freshLabel();
+        String falseBranch = SimpLanlib.freshLabel();
+        String endBranch = SimpLanlib.freshLabel();
 
-        return  guard.codeGeneration()+
-                "storei T1 0\n"+
-                "beq A0 T1 "+false_branch+"\n"+
-                "//true branch\n"+
-                thenBranch.codeGeneration()+
-                "b "+end_branch+"\n"+
-                false_branch+":\n"+
+        return guard.codeGeneration() +
+                "storei T1 0\n" +
+                "beq A0 T1 " + falseBranch + "\n" +
+                "// true branch\n" +
+                thenBranch.codeGeneration() +
+                "b " + endBranch + "\n" +
+                falseBranch + ":\n" +
+                "// false branch\n" +
                 elseBranch.codeGeneration() +
-                end_branch+":\n";
-    }
-
-    @Override
-    public List<SemanticError> checkSemantics(SymbolTable st, int nesting) {
-        List<SemanticError> errors = new ArrayList<>(guard.checkSemantics(st, nesting));
-        errors.addAll(thenBranch.checkSemantics(st, nesting));
-        errors.addAll(elseBranch.checkSemantics(st, nesting));
-        return errors;
+                endBranch + ":\n";
     }
 
     @Override
     public String toPrint(String indent) {
         return indent + "IfExpNode\n" +
                 guard.toPrint(indent + "  ") +
-                thenBranch.toPrint(indent + "  ") +
-                elseBranch.toPrint(indent + "  ");
+                indent + "  Then:\n" + thenBranch.toPrint(indent + "    ") +
+                indent + "  Else:\n" + elseBranch.toPrint(indent + "    ");
     }
 }

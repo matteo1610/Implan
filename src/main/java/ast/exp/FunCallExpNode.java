@@ -5,7 +5,6 @@ import ast.type.Type;
 import semanticAnalysis.SemanticError;
 import semanticAnalysis.SymbolTableEntry;
 import semanticAnalysis.SymbolTable;
-import vm.SimpLanlib;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -14,7 +13,7 @@ public class FunCallExpNode extends ExpNode {
     private final String id;
     private final List<ExpNode> args;
     private FunctionType type;
-    private int nesting;
+    private int declarationNesting;
     private int currentNesting;
     private String label;
 
@@ -24,57 +23,55 @@ public class FunCallExpNode extends ExpNode {
     }
 
     @Override
+    public List<SemanticError> checkSemantics(SymbolTable symbolTable, int nesting) {
+        SymbolTableEntry entry = symbolTable.lookup(id);
+        if (entry == null || !(entry.type() instanceof FunctionType funType)) {
+            return List.of(new SemanticError("Function '" + id + "' not declared"));
+        }
+
+        if (args.size() != funType.getParamTypes().size()) {
+            return List.of(new SemanticError("Function '" + id + "' called with wrong number of arguments"));
+        }
+
+        List<SemanticError> errors = new ArrayList<>();
+        for (ExpNode arg : args) {
+            errors.addAll(arg.checkSemantics(symbolTable, nesting));
+        }
+
+        this.type = funType;
+        this.declarationNesting = entry.nestingLevel();
+        this.currentNesting = nesting;
+        this.label = entry.label();
+        return errors;
+    }
+
+    @Override
     public Type typeCheck() {
         return type.getReturnType();
     }
 
     @Override
-    public List<SemanticError> checkSemantics(SymbolTable st, int nesting) {
-        SymbolTableEntry entry = st.lookup(id);
-        if (entry != null && entry.type() instanceof FunctionType) {
-            if (args.size() != ((FunctionType) entry.type()).getParamTypes().size()) {
-                return List.of(new SemanticError("Function " + id + " called with wrong number of arguments"));
-            }
-            List<SemanticError> errors = new ArrayList<>();
-            for (ExpNode arg : args) {
-                errors.addAll(arg.checkSemantics(st, nesting));
-            }
-            type = (FunctionType) (entry.type());
-            this.nesting = entry.nestingLevel();
-            currentNesting = nesting;
-            label = entry.label();
-            System.out.println("label della funzione "+id+ "= "+label);
-            return errors;
-        }
-        return List.of(new SemanticError("Function " + id + " not declared"));
-    }
-
-    @Override
     public String codeGeneration() {
-        String deference = "";
-        for (int i=0; i<currentNesting-nesting; i++){
-            deference += "store T1 0(T1)\n";
+        StringBuilder code = new StringBuilder();
+
+        String dereference = "store T1 0(T1)\n".repeat(Math.max(0, currentNesting - declarationNesting));
+
+        code.append("pushr FP\n")                          // save caller's FP
+                .append("move AL T1\n")                    // T1 = current static link
+                .append(dereference)                       // follow chain if needed
+                .append("pushr T1\n");                     // push correct static link
+
+        for (ExpNode arg : args) { // push arguments
+            code.append(arg.codeGeneration()).append("pushr A0\n");
         }
 
-        String argsGen ="";
-        for(ExpNode exp : args){
-            argsGen +=   exp.codeGeneration()+
-                        "pushr A0\n";
-        }
+        code.append("move SP FP\n")
+                .append("addi FP ").append(args.size() + 2).append("\n") // +2 for AL and RA
+                .append("move FP AL\n")
+                .append("subi AL 1\n")
+                .append("jsub ").append(label).append("\n");
 
-
-        String code =   "pushr FP\n" +
-                        "move AL T1\n"+
-                        deference+
-                        "pushr T1\n" +
-                        argsGen+
-                        "move SP FP\n"+
-                        "addi FP "+(args.size()+2)+"\n"+
-                        "move FP AL\n"+
-                        "subi AL 1\n"+
-                        "jsub "+label+"\n"
-                        ;
-        return code;
+        return code.toString();
     }
 
     @Override

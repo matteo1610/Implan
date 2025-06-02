@@ -8,12 +8,14 @@ import ast.type.FunctionType;
 import ast.type.Type;
 import ast.type.VoidType;
 import semanticAnalysis.SemanticError;
+import semanticAnalysis.SemanticUtils;
 import semanticAnalysis.SymbolTable;
-import semanticAnalysis.SymbolTableEntry;
+import semanticAnalysis.TypeCheckUtils;
 import vm.SimpLanlib;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Collectors;
 
 public class FunDecNode extends DecNode {
     private final String id;
@@ -23,7 +25,6 @@ public class FunDecNode extends DecNode {
     private final List<StmNode> bodyStms;
     private final ExpNode returnExp;
     private String label;
-    // FunctionType da usare direttamente in checkSemantics
 
     public FunDecNode(String id, Type returnType, List<ParamNode> params, List<DecNode> localDecs,
                       List<StmNode> bodyStms, ExpNode returnExp) {
@@ -57,24 +58,15 @@ public class FunDecNode extends DecNode {
 
     @Override
     public Type typeCheck() {
+        Type errorType = TypeCheckUtils.typeCheckDeclarationsAndStatements(localDecs, bodyStms);
+        if (errorType != null) {
+            return errorType;
+        }
+
         if (returnExp != null) {
             Type expType = returnExp.typeCheck();
             if (!expType.equals(returnType)) {
                 return new ErrorType("Return type mismatch in function " + id);
-            }
-            
-            for (DecNode dec : localDecs) {
-                Type decType = dec.typeCheck();
-                if (decType instanceof ErrorType) {
-                    return decType; // If any local declaration has an error, return ErrorType
-                }
-            }
-
-            for (StmNode stm : bodyStms) {
-                Type stmType = stm.typeCheck();
-                if (stmType instanceof ErrorType) {
-                    return stmType; // If any statement has an error, return ErrorType
-                }
             }
         }
 
@@ -82,109 +74,80 @@ public class FunDecNode extends DecNode {
     }
 
     @Override
-    public List<SemanticError> checkSemantics(SymbolTable st, int nesting) {
-        return List.of();
-    }
-
-    private List<SemanticError> checkSemanticsPrevisit(SymbolTable st) {
-        List<SemanticError> errors = new ArrayList<>();
-        for (DecNode dec : localDecs) {
-            if (dec instanceof FunDecNode) {
-                SymbolTableEntry entry = st.lookupTop(((FunDecNode) dec).getId());
-                if (entry != null) {
-                    errors.add(new SemanticError("Function " + ((FunDecNode) dec).getId() + " already declared"));
-                } else {
-                    List<Type> paramTypes = ((FunDecNode) dec).getParams().stream().map(ParamNode::getType).toList();
-                    Type returnType = ((FunDecNode) dec).getReturnType();
-                    FunctionType functionType = new FunctionType(paramTypes, returnType);
-                    ((FunDecNode) dec).setLabel(SimpLanlib.freshFunLabel());
-                    st.addFunction(((FunDecNode) dec).getId(), functionType, 0, 0, ((FunDecNode) dec).getLabel());
-                }
-            }
-        }
-        return errors;
-    }
-
-    @Override
-    public List<SemanticError> checkSemantics(SymbolTable st, int nesting, int offset) {
+    public List<SemanticError> checkSemantics(SymbolTable symbolTable, int nesting, int offset) {
         List<SemanticError> errors = new ArrayList<>();
 
-        if (st.lookupTop(id) != null) { //verifico se la funzione è in domtop
+        if (symbolTable.topLookup(id) != null) {
             errors.add(new SemanticError("Function " + id + " already declared"));
-        } else {
-            //Creo il tipo della funzione
-            List<Type> paramTypes = params.stream().map(ParamNode::getType).toList();
-            FunctionType functionType = new FunctionType(paramTypes, returnType);
-
-            st.enterScope(); //ambiente per la previsita
-            errors.addAll(checkSemanticsPrevisit(st));
-
-            st.enterScope(); //aggiungiamo ambiente vuoto per la funzione
-            int parOffset = 1;
-            for (ParamNode dec : params){ //aggiungiamo i parametri alla ST
-                if (!st.addVariable(dec.getId(), dec.getType(), parOffset, nesting+1)) {
-                    errors.add(new SemanticError(dec.getId() + "Already declared in function " + id));
-                }
-                parOffset++;
-            }
-            parOffset++; //aumentiamo l'offset di uno poichè nell'AR è presente il Return Address
-            //aggiungiamo le dichiarazioni locali
-            for (DecNode dec : localDecs){
-                errors.addAll(dec.checkSemantics(st, nesting + 1, parOffset++));
-            }
-            //checksemantic stmt
-            for (StmNode stm : bodyStms) {
-                errors.addAll(stm.checkSemantics(st, nesting + 1));
-            }
-            //checksemantic exp
-            if(returnExp != null){
-                errors.addAll(returnExp.checkSemantics(st, nesting + 1));
-            }
-            st.exitScope(); //scope funzione
-            st.exitScope(); //scope previsita
-            //aggiungiamo il tipo della funzione a ST
-            st.addFunction(id, functionType, offset, nesting, label);
+            return errors;
         }
+
+        // Define the function type from parameters and return type
+        List<Type> paramTypes = params.stream().map(ParamNode::getType).toList();
+        FunctionType functionType = new FunctionType(paramTypes, returnType);
+
+        symbolTable.enterScope(); // first scope: to allow mutual recursion among local functions
+        errors.addAll(SemanticUtils.preVisitFunctions(localDecs, symbolTable));
+        symbolTable.enterScope(); // second scope: actual environment for parameters and local declarations
+        int currentOffset = 1;
+
+        for (ParamNode param : params) {
+            if (!symbolTable.addVariable(param.getId(), param.getType(), currentOffset, nesting + 1)) {
+                errors.add(new SemanticError("Parameter " + param.getId() + " already declared in function " + id));
+            }
+            currentOffset++;
+        }
+        currentOffset++; // reserve space for return address
+
+        for (DecNode dec : localDecs) {
+            errors.addAll(dec.checkSemantics(symbolTable, nesting + 1, currentOffset++));
+        }
+        for (StmNode stm : bodyStms) {
+            errors.addAll(stm.checkSemantics(symbolTable, nesting + 1));
+        }
+        if (returnExp != null) {
+            errors.addAll(returnExp.checkSemantics(symbolTable, nesting + 1));
+        }
+
+        symbolTable.exitScope(); // exit function's execution scope
+        symbolTable.exitScope(); // exit previsit scope
+
+        symbolTable.addFunction(id, functionType, offset, nesting, label);
+
         return errors;
     }
 
     @Override
     public String codeGeneration() {
-        String decsCode ="";
-        for(DecNode dec: localDecs){
-            decsCode += dec.codeGeneration();
-        }
-        String stmsCode ="";
-        for(StmNode stm : bodyStms){
-            stmsCode += stm.codeGeneration();
-        }
-        String expCode ="";
-        if(returnExp != null)
-            expCode = returnExp.codeGeneration();
-        SimpLanlib.putCode(
-                label+":\n"+
-                "pushr RA\n" +
-                decsCode+
-                stmsCode+
-                expCode+
-                "//removing local variables\n"+
-                "addi SP "+localDecs.size()+"\n"+
-                "//resuming stack\n"+
-                "popr RA\n" +
-                "addi SP "+params.size()+"\n"+
-                "pop\n"+
-                "popr FP\n"+
-                "move FP AL\n"+
-                "subi AL 1\n"+
-                "rsub RA\n");
+        String decsCode = localDecs.stream().map(DecNode::codeGeneration).collect(Collectors.joining());
+        String stmsCode = bodyStms.stream().map(StmNode::codeGeneration).collect(Collectors.joining());
+        String expCode = (returnExp != null) ? returnExp.codeGeneration() : "";
 
-        return "push "+label+"\n";
+        SimpLanlib.putCode( // put full function body with label and prologue/epilogue
+                label + ":\n" +
+                        "// function prologue\n" +
+                        "pushr RA\n" + // save return address
+                        decsCode +
+                        stmsCode +
+                        expCode +
+                        "\n// remove local variables\n" +
+                        "addi SP " + localDecs.size() + "\n" +
+                        "\n// function epilogue\n" +
+                        "popr RA\n" +
+                        "addi SP " + params.size() + "\n" +
+                        "pop\n" +             // discard return value
+                        "popr FP\n" +
+                        "move FP AL\n" +
+                        "subi AL 1\n" +       // restore AL to caller's value
+                        "rsub RA\n"           // return to caller
+        );
+
+        return "push " + label + "\n"; // push function label address as a result of this declaration
     }
 
     @Override
     public String toPrint(String indent) {
-        return indent + "FunDecNode " + id + " : " +
-                returnType.toPrint("") +
+        return indent + "FunDecNode " + id + " : " + returnType.toPrint("") +
                 params.stream().map(p -> p.toPrint(indent + "  ")).reduce("", String::concat) +
                 localDecs.stream().map(d -> d.toPrint(indent + "  ")).reduce("", String::concat) +
                 bodyStms.stream().map(s -> s.toPrint(indent + "  ")).reduce("", String::concat) +

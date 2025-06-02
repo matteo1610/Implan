@@ -20,13 +20,13 @@ public class IntNode extends ExpNode {
     }
 
     @Override
-    public List<SemanticError> checkSemantics(SymbolTable st, int nesting) {
+    public List<SemanticError> checkSemantics(SymbolTable symbolTable, int nesting) {
         return List.of();
     }
 
     @Override
     public String codeGeneration() {
-        return "storei A0 "+value+"\n";
+        return "storei A0 " + value + "\n";
     }
 
     @Override

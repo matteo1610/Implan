@@ -24,41 +24,33 @@ public class VarDecNode extends DecNode {
     @Override
     public Type typeCheck() {
         Type expType = exp.typeCheck();
+
         if (!expType.equals(type)) {
-            return new ErrorType("Type Error: incompatible type of expression for variable" + id);
+            return new ErrorType("Type Error: incompatible type of expression for variable " + id);
         }
         return new VoidType();
     }
 
     @Override
-    public List<SemanticError> checkSemantics(SymbolTable st, int nesting) {
-        return List.of();
-    }
+    public List<SemanticError> checkSemantics(SymbolTable symbolTable, int nesting, int offset) {
+        List<SemanticError> errors = new ArrayList<>(exp.checkSemantics(symbolTable, nesting));
 
-    @Override
-    public List<SemanticError> checkSemantics(SymbolTable st, int nesting, int offset) {
-        List<SemanticError> errors = new ArrayList<>();
-
-        if (st.lookupTop(id) != null) {
+        if (symbolTable.topLookup(id) != null) {
             errors.add(new SemanticError(id + " Already declared"));
         } else {
-            errors.addAll(exp.checkSemantics(st, nesting));
-            st.addVariable(id, type, offset, nesting);
+            symbolTable.addVariable(id, type, offset, nesting);
         }
-
         return errors;
     }
 
     @Override
     public String codeGeneration() {
-        return  exp.codeGeneration()+"\n"+
+        return exp.codeGeneration()+"\n"+
                 "pushr A0\n";
     }
 
     @Override
     public String toPrint(String indent) {
-        return indent + "Var: " + id + ": " +
-                type.toPrint("") +
-                exp.toPrint(indent + "  ");
+        return indent + "Var: " + id + ": " + type.toPrint("") + exp.toPrint(indent + "  ");
     }
 }

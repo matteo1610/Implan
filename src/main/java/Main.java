@@ -21,12 +21,11 @@ import java.util.List;
 public class Main {
     public static void main(String[] args) throws IOException {
         testExecution();
-
+        testCodeGeneration();
     }
 
     private static void testExecution() throws IOException {
-//        String filame = "test.implan";
-        String filename = "testBase.implan";
+        String filename = "test.implan";
         CharStream input = CharStreams.fromFileName(filename);
         ImpLanLexer lexer = new ImpLanLexer(input);
         CommonTokenStream tokens = new CommonTokenStream(lexer);
@@ -57,25 +56,22 @@ public class Main {
         System.out.println("\n --- Type Checking --- ");
         var result = ast.typeCheck();
 
-        //System.out.println("\n --- AST --- ");
         System.out.println(result.toPrint(""));
 
         if(result instanceof ErrorType) return;
 
-        //codegen
+        // Code Generation
         String code = ast.codeGeneration();
-        String fileOut = "test.asm";
+        String fileOut = "test.implan.asm";
         BufferedWriter bufferedWriter = new BufferedWriter(new FileWriter(fileOut));
         bufferedWriter.write(code);
         bufferedWriter.close();
-
-        testCodeGeneration();
     }
 
     private static void testCodeGeneration() throws IOException {
-        // Code Generation
+        // Run the generated code
         System.out.println("\n --- Code Generation --- ");
-        String fileName = "test.asm";
+        String fileName = "test.implan.asm";
         CharStream input = CharStreams.fromFileName(fileName);
         SVMLexer lexer = new SVMLexer(input);
         CommonTokenStream tokens = new CommonTokenStream(lexer);

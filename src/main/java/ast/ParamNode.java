@@ -24,13 +24,13 @@ public class ParamNode implements Node {
     }
 
     @Override
-    public Type typeCheck() {
-        return type;
+    public List<SemanticError> checkSemantics(SymbolTable symbolTable, int nesting) {
+        return List.of();
     }
 
     @Override
-    public List<SemanticError> checkSemantics(SymbolTable st, int nesting) {
-        return List.of();
+    public Type typeCheck() {
+        return type;
     }
 
     @Override
@@ -40,7 +40,6 @@ public class ParamNode implements Node {
 
     @Override
     public String toPrint(String indent) {
-        return indent + "ParamNode " + id + ": " +
-                type.toPrint( "  ");
+        return indent + "ParamNode " + id + ": " + type.toPrint( "  ");
     }
 }

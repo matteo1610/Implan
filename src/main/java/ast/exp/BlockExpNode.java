@@ -1,19 +1,10 @@
 package ast.exp;
 
-import ast.ParamNode;
 import ast.dec.DecNode;
-import ast.dec.FunDecNode;
 import ast.stm.StmNode;
-import ast.type.ErrorType;
-import ast.type.FunctionType;
 import ast.type.Type;
-import ast.type.VoidType;
-import semanticAnalysis.SemanticError;
-import semanticAnalysis.SymbolTable;
-import semanticAnalysis.SymbolTableEntry;
-import vm.SimpLanlib;
+import semanticAnalysis.*;
 
-import java.util.ArrayList;
 import java.util.List;
 
 public class BlockExpNode extends ExpNode {
@@ -28,90 +19,45 @@ public class BlockExpNode extends ExpNode {
     }
 
     @Override
-    public Type typeCheck() {
-        for (DecNode dec : decs) {
-            Type type = dec.typeCheck();
-            if (type instanceof ErrorType) {
-                return type; // If any declaration has an error, return ErrorType
-            }
-        }
+    public List<SemanticError> checkSemantics(SymbolTable symbolTable, int nesting) {
+        return SemanticUtils.checkSemanticsBlock(decs, stms, retExp, symbolTable, nesting, true);
+    }
 
-        for (StmNode stm : stms) {
-            Type type = stm.typeCheck();
-            if (type instanceof ErrorType) {
-                return type; // If any statement has an error, return ErrorType
-            }
+    @Override
+    public Type typeCheck() {
+        Type errorType = TypeCheckUtils.typeCheckDeclarationsAndStatements(decs, stms);
+        if (errorType != null) {
+            return errorType;
         }
 
         return retExp.typeCheck();
     }
 
     @Override
-    public List<SemanticError> checkSemantics(SymbolTable st, int nesting) {
-        st.enterScope(); //ambiente previsita
-        List<SemanticError> errors = new ArrayList<>(checkSemanticsPrevisit(st));
-
-        st.enterScope();
-        int currentOffset = 1;
-        for (DecNode dec : decs) {
-            errors.addAll(dec.checkSemantics(st, nesting + 1, currentOffset));
-            currentOffset++; //offset sia per variabili che per funzioni
-        }
-
-        for (StmNode stm : stms) {
-            errors.addAll(stm.checkSemantics(st, nesting + 1));
-        }
-
-        errors.addAll(retExp.checkSemantics(st, nesting + 1));
-
-        st.exitScope(); //ambiente postvisit
-        st.exitScope(); //ambiente previsita
-
-        return errors;
-    }
-
-    private List<SemanticError> checkSemanticsPrevisit(SymbolTable st){
-        List<SemanticError> errors = new ArrayList<>();
-        for (DecNode dec : decs) {
-            if (dec instanceof FunDecNode) {
-                SymbolTableEntry entry = st.lookupTop(((FunDecNode) dec).getId());
-                if (entry != null) {
-                    errors.add(new SemanticError("Function " + ((FunDecNode) dec).getId() + " already declared"));
-                } else {
-                    List<Type> paramTypes = ((FunDecNode) dec).getParams().stream().map(ParamNode::getType).toList();
-                    Type returnType = ((FunDecNode) dec).getReturnType();
-                    FunctionType functionType = new FunctionType(paramTypes, returnType);
-                    ((FunDecNode) dec).setLabel(SimpLanlib.freshFunLabel());
-                    st.addFunction(((FunDecNode) dec).getId(), functionType, 0, 0, ((FunDecNode) dec).getLabel());
-                }
-            }
-        }
-        return errors;
-    }
-
-    @Override
     public String codeGeneration() {
-        String code =   "pushr FP\n" +
-                        "pushr AL\n";
-        for(DecNode dec: decs){
-            code += dec.codeGeneration();
-        }
-        code+= "move SP FP\n";
-        code+= "addi FP "+(decs.size()+2)+"\n";
-        code+= "move FP AL\n";
-        code+= "subi AL 1\n";
+        StringBuilder code = new StringBuilder();
 
-        //codegen stm
-        for(StmNode stm: stms){
-            code += stm.codeGeneration();
-        }
-        //codegen exp
-        code += retExp.codeGeneration();
+        code.append("// block prologue\n")
+                .append("pushr FP\n")
+                .append("pushr AL\n");
+        // declarations
+        decs.forEach(dec -> code.append(dec.codeGeneration()));
 
-        code += "addi SP "+decs.size()+"\n";
-        code += "popr AL\n";
-        code += "popr FP\n";
-        return code;
+        code.append("move SP FP\n")
+                .append("addi FP ").append(decs.size() + 2).append("\n")  // +2 for FP and AL
+                .append("move FP AL\n")
+                .append("subi AL 1\n");
+        // statements
+        stms.forEach(stm -> code.append(stm.codeGeneration()));
+        // return expression
+        code.append(retExp.codeGeneration());
+        // epilogue
+        code.append("// block epilogue\n")
+                .append("addi SP ").append(decs.size()).append("\n")
+                .append("popr AL\n")
+                .append("popr FP\n");
+
+        return code.toString();
     }
 
     @Override

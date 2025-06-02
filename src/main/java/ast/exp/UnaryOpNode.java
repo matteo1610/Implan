@@ -20,48 +20,57 @@ public class UnaryOpNode extends ExpNode {
     }
 
     @Override
+    public List<SemanticError> checkSemantics(SymbolTable symbolTable, int nesting) {
+        return exp.checkSemantics(symbolTable, nesting);
+    }
+
+    @Override
     public Type typeCheck() {
         Type expType = exp.typeCheck();
 
         return switch (operator) {
-            case "!" -> (expType instanceof BoolType)
-                    ? new BoolType() : new ErrorType("Type Error: Expected boolean type for '!' operator but found: "+expType+" On exp: "+exp.toPrint(""));
-            case "-", "+" -> (expType instanceof IntType)
-                    ? new IntType() : new ErrorType("Type Error: Expected integer type for unary operator '" + operator + "'");
-            default -> new ErrorType("Type Error: Unknown unary operator '" + operator + "'");
+            case "!" -> {
+                if (expType instanceof BoolType) {
+                    yield new BoolType();
+                }
+                yield new ErrorType("Type error: '!' operator requires a boolean expression, found: " + expType);
+            }
+            case "-", "+" -> {
+                if (expType instanceof IntType) {
+                    yield new IntType();
+                }
+                yield new ErrorType("Type error: unary operator '" + operator + "' requires an integer expression, " +
+                        "found: " + expType);
+            }
+            default -> new ErrorType("Type error: unknown unary operator '" + operator + "'");
         };
-    }
-
-    @Override
-    public List<SemanticError> checkSemantics(SymbolTable st, int nesting) {
-        return exp.checkSemantics(st, nesting);
     }
 
     @Override
     public String codeGeneration() {
         switch (operator) {
-            case "!":
-                String true_branch = SimpLanlib.freshLabel();
-                String end_branch = SimpLanlib.freshLabel();
-                return  "// !exp\n"+
-                        exp.codeGeneration()+
+            case "!": {
+                String trueBranch = SimpLanlib.freshLabel();
+                String endBranch = SimpLanlib.freshLabel();
+                return exp.codeGeneration() +
                         "storei T1 1\n" +
-                        "beq A0 T1 "+true_branch+"\n"+
-                        "   storei A0 1\n" +
-                        "   b "+ end_branch+"\n"+
-                        true_branch+":\n"+
-                        "   storei A0 0\n"+
-                        end_branch+":\n";
+                        "beq A0 T1 " + trueBranch + "\n" +
+                        "storei A0 1\n" +
+                        "b " + endBranch + "\n" +
+                        trueBranch + ":\n" +
+                        "storei A0 0\n" +
+                        endBranch + ":\n";
+            }
             case "-":
-                return  exp.codeGeneration() +
-                        "storei T1 0 \n" +
-                        "sub T1 A0 \n" +
+                return exp.codeGeneration() +
+                        "storei T1 0\n" +
+                        "sub T1 A0\n" +
                         "popr A0\n";
             case "+":
                 return exp.codeGeneration();
-
-        };
-        return "Errore\n";
+            default:
+                return "// Error: unknown unary operator '" + operator + "'\n";
+        }
     }
 
     @Override

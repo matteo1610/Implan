@@ -16,7 +16,7 @@ public class AssignNode extends StmNode {
     private final ExpNode exp;
     private Type type;
     private int offset;
-    private int nesting;
+    private int declarationNesting;
     private int currentNesting;
 
     public AssignNode(String id, ExpNode exp) {
@@ -25,38 +25,38 @@ public class AssignNode extends StmNode {
     }
 
     @Override
-    public Type typeCheck() {
-        Type expType = exp.typeCheck();
-        if (expType.equals(type)) {
-            return new VoidType();
-        }
-        return new ErrorType("Type mismatch in assignment: expected " + type + ", found " + expType);
-    }
+    public List<SemanticError> checkSemantics(SymbolTable symbolTable, int nesting) {
+        SymbolTableEntry entry = symbolTable.lookup(id);
+        List<SemanticError> errors = new ArrayList<>(exp.checkSemantics(symbolTable, nesting));
 
-    @Override
-    public List<SemanticError> checkSemantics(SymbolTable st, int nesting) {
-        SymbolTableEntry entry = st.lookup(id);
-        List<SemanticError> errors = new ArrayList<>(exp.checkSemantics(st, nesting));
         if (entry == null || entry.isFunction()) {
-            return List.of(new SemanticError("Variable " + id + " not declared or is a function"));
+            errors.add(new SemanticError("Variable '" + id + "' not declared or is a function"));
+        } else {
+            type = entry.type();
+            offset = entry.offset();
+            declarationNesting = entry.nestingLevel();
+            currentNesting = nesting;
         }
-        type = entry.type();
-        offset = entry.offset();
-        this.nesting = entry.nestingLevel();
-        currentNesting = nesting;
-        errors.addAll(exp.checkSemantics(st, nesting));
+
         return errors;
     }
 
     @Override
-    public String codeGeneration() {
-        String code = exp.codeGeneration() +
-                    "move AL T1\n";
-        for(int i=0; i<currentNesting-nesting; i++)
-            code += "store T1 0(T1)\n";
+    public Type typeCheck() {
+        Type expType = exp.typeCheck();
+        if (!expType.equals(type)) {
+            return new ErrorType("Type mismatch in assignment to variable '" + id + "': expected " + type + ", found " +
+                    expType);
+        }
+        return new VoidType();
+    }
 
-        code += "load A0 -"+offset+"(T1)\n";
-        return code;
+    @Override
+    public String codeGeneration() {
+        return exp.codeGeneration() +
+                "move AL T1\n" +
+                "store T1 0(T1)\n".repeat(Math.max(0, currentNesting - declarationNesting)) +
+                "load A0 -" + offset + "(T1)\n";
     }
 
     @Override

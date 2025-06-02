@@ -24,7 +24,7 @@ public abstract class Type implements Node {
     }
 
     @Override
-    public List<SemanticError> checkSemantics(SymbolTable st, int nesting) {
+    public List<SemanticError> checkSemantics(SymbolTable symbolTable, int nesting) {
         throw new UnsupportedOperationException("checkSemantics() unsupported for Type");
     }
 

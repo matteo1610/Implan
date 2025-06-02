@@ -6,9 +6,7 @@ import ast.stm.StmNode;
 import ast.type.ErrorType;
 import ast.type.FunctionType;
 import ast.type.Type;
-import semanticAnalysis.SemanticError;
-import semanticAnalysis.SymbolTable;
-import semanticAnalysis.SymbolTableEntry;
+import semanticAnalysis.*;
 import vm.SimpLanlib;
 
 import java.util.ArrayList;
@@ -26,89 +24,40 @@ public class ProgNode implements Node {
     }
 
     @Override
-    public Type typeCheck() {
-        for (DecNode dec : decs) {
-            Type type = dec.typeCheck();
-            if (type instanceof ErrorType) {
-                return type; // If any declaration has an error, return ErrorType
-            }
-        }
+    public List<SemanticError> checkSemantics(SymbolTable symbolTable, int nesting) {
+        return SemanticUtils.checkSemanticsBlock(decs, stms, retExp, symbolTable, nesting, false);
+    }
 
-        for (StmNode stm : stms) {
-            Type type = stm.typeCheck();
-            if (type instanceof ErrorType) {
-                return type; // If any statement has an error, return ErrorType
-            }
+    @Override
+    public Type typeCheck() {
+        Type errorType = TypeCheckUtils.typeCheckDeclarationsAndStatements(decs, stms);
+        if (errorType != null) {
+            return errorType;
         }
 
         return retExp.typeCheck();
     }
 
     @Override
-    public List<SemanticError> checkSemantics(SymbolTable st, int nesting) {
-        st.enterScope(); //ambiente della previsita
-        List<SemanticError> errors = new ArrayList<>(checkSemanticsPrevisit(st));
-        st.enterScope(); //aggiungiamo un ambiente vuoto
-        int currentOffset = 1;
-        for (DecNode dec : decs) {
-            errors.addAll(dec.checkSemantics(st, nesting, currentOffset));
-            currentOffset++;
-        }
-
-        for(StmNode stm : stms) {
-            errors.addAll(stm.checkSemantics(st, nesting));
-        }
-
-        errors.addAll(retExp.checkSemantics(st, nesting));
-
-        //
-
-        return errors;
-    }
-
-    private List<SemanticError> checkSemanticsPrevisit(SymbolTable st) {
-        List<SemanticError> errors = new ArrayList<>();
-        for (DecNode dec : decs) {
-            if (dec instanceof FunDecNode) {
-                SymbolTableEntry entry = st.lookupTop(((FunDecNode) dec).getId());
-                if (entry != null) {
-                    errors.add(new SemanticError("Function " + ((FunDecNode) dec).getId() + " already declared"));
-                } else {
-                    List<Type> paramTypes = ((FunDecNode) dec).getParams().stream().map(ParamNode::getType).toList();
-                    Type returnType = ((FunDecNode) dec).getReturnType();
-                    FunctionType functionType = new FunctionType(paramTypes, returnType);
-                    ((FunDecNode) dec).setLabel(SimpLanlib.freshFunLabel());
-                    st.addFunction(((FunDecNode) dec).getId(), functionType, 0, 0, ((FunDecNode) dec).getLabel());
-                }
-            }
-        }
-        return errors;
-    }
-
-    @Override
     public String codeGeneration() {
-        String code =   "// stack init\n" +
-                        "move SP FP\n" +
-                        "pushr FP\n"+
-                        "move SP AL\n" +
-                        "pushr AL\n\n";
-        //codegen dec
-        for(DecNode dec: decs){
-            code += dec.codeGeneration();
-        }
-        //codegen stm
-        for(StmNode stm : stms) {
-            code += stm.codeGeneration();
-        }
-        //codegen exp
-        code += retExp.codeGeneration();
+        StringBuilder code = new StringBuilder();
+        code.append("// stack init\n")
+                .append("move SP FP\n")
+                .append("pushr FP\n")
+                .append("move SP AL\n")
+                .append("pushr AL\n\n");
 
-        code += "//clearing stack\n" +
-                "addi SP "+(decs.size()+2)+"\n";
+        decs.forEach(dec -> code.append(dec.codeGeneration()));
+        stms.forEach(stm -> code.append(stm.codeGeneration()));
+        code.append(retExp.codeGeneration());
 
-        code += "halt\n";
-        code += SimpLanlib.getCode();
-        return code;
+        int stackFrameSize = decs.size() + 2; // +2 for FP and AL
+        code.append("//clearing stack\n")
+                .append("addi SP ").append(stackFrameSize).append("\n")
+                .append("halt\n")
+                .append(SimpLanlib.getCode());
+
+        return code.toString();
     }
 
     @Override
