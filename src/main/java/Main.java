@@ -25,7 +25,7 @@ public class Main {
     }
 
     private static void testExecution() throws IOException {
-        String filename = "test.implan";
+        String filename = "testKiller.implan";
         CharStream input = CharStreams.fromFileName(filename);
         ImpLanLexer lexer = new ImpLanLexer(input);
         CommonTokenStream tokens = new CommonTokenStream(lexer);

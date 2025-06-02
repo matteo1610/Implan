@@ -40,22 +40,18 @@ public class BlockNode extends StmNode {
     @Override
     public String codeGeneration() {
         StringBuilder code = new StringBuilder();
-
-        code.append("pushr FP\n")
-                .append("pushr AL\n");
+        //nel caso dei blocchi utilizziamo solo l'access link per fare riferimento alla catena statica
+        code.append("pushr AL\n");
         // generate code for local declarations
         decs.forEach(dec -> code.append(dec.codeGeneration()));
 
-        code.append("move SP FP\n")
-                .append("addi FP ").append(decs.size() + 2).append("\n") // +2 for FP and AL
-                .append("move FP AL\n")
-                .append("subi AL 1\n");
+        code.append("move SP AL\n")
+                .append("addi AL ").append(decs.size() + 1).append("\n");
         // generate code for statements
         stms.forEach(stm -> code.append(stm.codeGeneration()));
         // restore stack and frame pointer
         code.append("addi SP ").append(decs.size()).append("\n")
-                .append("popr AL\n")
-                .append("popr FP\n");
+                .append("popr AL\n");
 
         return code.toString();
     }
