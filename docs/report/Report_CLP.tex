@@ -1,0 +1,336 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{mathtools}
+\usepackage{float}
+\usepackage[english]{babel}
+\usepackage[a4paper, left=3.5cm, right=3.5cm, top=3cm, bottom=4cm]{geometry}
+\usepackage[hidelinks]{hyperref}
+
+\font\myfont=cmr10 at 28pt
+\setlength{\parindent}{0pt}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=NavyBlue,
+    filecolor=Blue,      
+    urlcolor=NavyBlue,
+    citecolor=NavyBlue,
+    pdftitle={Implan},
+    pdfpagemode=FullScreen,
+    }
+
+\title{{\myfont Implan}}
+\author{
+    Orazio Andrea Capone\\
+    \texttt{Mat :1170818}
+    \and
+    Matteo Cardellini\\
+    \texttt{Mat :1186864}
+}
+\date{A.A. 2024/2025 -- June 2025}
+
+\begin{document}
+
+\maketitle
+\hypersetup{hidelinks} 
+\begingroup
+\tableofcontents
+\endgroup
+
+\newpage
+
+\section{Definition of $\Gamma$}
+$$\Gamma : ID \to type\times nesting \\times offset$$
+Gamma is a stack of environments containing associations from identifiers (ID) to SymbolTableEntry. A SymbolTableEntry stores the type, the nesting level and the offset.\\
+
+\section{Definition of the activation record}
+\subsubsection{Function activation record}
+When a function is called, the caller pushes the current frame pointer and the access link (relative to the callee's position in the static chain) onto the stack. \\
+Then the parameters are evaluated and pushed onto the stack. \\
+Next, the FP and AL registers are updated so they point to the corresponding fields inside the activation record. \\
+Finally, the callee pushes the return address onto the stack.
+
+\begin{table}[H]
+    \centering
+\begin{tabular}{|c|}
+    \hline
+    Return Address \\ \hline
+    Prameter $n$     \\ \hline
+    ...            \\ \hline
+    Parameter $1$    \\ \hline
+    Access Link    \\ \hline
+    Frame pointer  \\ \hline
+    \end{tabular}
+    \caption{Function activation record}
+    \label{tab:my_label}
+\end{table}
+
+\subsubsection{Block activation record}
+To manage block scope we create an activation record that contains the current access link and the local declarations, and we set the AL register to the old access link.\\
+When exiting a block we remove the local declarations and restore the previous access link.
+
+\begin{table}[H]
+    \centering
+    \begin{tabular}{|c|}
+    \hline
+    Local dec $n$ \\ \hline
+    ...         \\ \hline
+    Local dec $1$ \\ \hline
+    Old Access Link \\ \hline
+    \end{tabular}
+    \caption{Block activation record}
+    \label{tab:my_label}
+\end{table}
+
+\section{Inference rules}
+
+\subsection{prog : $\vdash type$}
+
+We perform a pre-visit of the declarations \textbf{\textit{dec*}} starting from an empty environment; this phase gathers the signatures of all functions and procedures, building the environment $\varphi$ which enables mutual recursion. \\
+Then, starting from environment $\varphi$, by adding an empty environment on top and using nesting level 1 and offset 1, we verify the declarations \textbf{\textit{dec*}} which return an environment $\Gamma$, the current nesting level, and the maximal offset. \\
+Next, we check the statements \textbf{\textit{stm*}} in environment $\Gamma$ with nesting level 1. \\
+Finally, we verify that the expression \textbf{\textit{exp}}, in $\Gamma$ and with nesting 1, has type \textit{T}. \\\\ 
+During code generation the frame pointer and access link are initialized and pushed on the stack.
+
+\begin{equation}
+ \frac{
+    \begin{array}{c}
+      \varphi \cdot \emptyset,\ 1,\ 1 \vdash dec*\ :\ \Gamma,\ 1,\ off \qquad \Gamma,\ 1\vdash stm* : void  \qquad   \Gamma,\ 1\vdash exp\ :\ T \\
+      \emptyset\ \Vdash\ dec*\ :\ \varphi
+    \end{array}
+  }{
+    \vdash \{dec*\ stm*\ exp\}\
+  }
+\end{equation}
+
+
+\subsection{dec : $\Gamma,\ n,\ off\vdash \Gamma',\ n',\ off'$}
+
+\subsubsection{varDec}
+We check that the variable has not already been declared in the top environment and that the type of \textit{exp} matches the declared variable type. Finally the variable is added to the environment with $(\text{type},n,\text{off})$ and the offset is incremented by 1. \\
+\begin{equation}
+\frac
+    {\text{ID}\notin\text{domtop}(\Gamma) \quad \Gamma,\text{n}\vdash\text{exp}:\text{type}}
+    {\Gamma,n,\text{off} \vdash \text{type} \quad \text{ID}=\text{exp} : \Gamma[ID \mapsto (\text{type},n,\text{off})],\ n,\ \text{off}+1}
+\end{equation}
+
+\subsubsection{varDec Previsit}
+In the previsit of declarations, when encountering a variable declaration we do not add anything to the environment because we are only interested in function signatures.\\
+\begin{equation}
+\frac
+    {}
+    {\Gamma \Vdash \text{type} \quad \text{ID}=\text{exp} : \Gamma}
+\end{equation}
+
+
+\subsubsection{decDec*}
+
+\begin{equation}
+\frac{\Gamma, \, n, \, \text{off} \vdash \text{dec} : \Gamma', \, n, \, \text{off'} \quad \Gamma', \, n, \, \text{off'} \vdash \text{dec*} : \Gamma'', \, n, \, \text{off''}}{\Gamma, \, n, \, \text{off} \vdash \text{dec} \; \text{dec*} : \Gamma'', \, n, \, \text{off''}}
+\end{equation}
+
+\subsubsection{decDec* Previsit}
+\begin{equation}
+\frac{\Gamma\Vdash \text{dec} : \Gamma' \quad \Gamma'\Vdash \text{dec*} : \Gamma''}
+{\Gamma \Vdash \text{dec} \; \text{dec*} : \Gamma''}
+\end{equation}
+
+\subsubsection{funDec}
+We check that the function has not already been declared in the top environment. 
+We perform a previsit in $\Gamma$ of the declarations dec* which returns $\varphi$ containing the signatures of all declared functions. \\
+In $\Gamma \cdot \varphi \cdot \emptyset$, after adding the parameter types, we verify the declarations dec* which produce an environment $\Gamma'$. \\
+In $\Gamma'$ we check the statements stm*. \\
+In $\Gamma'$ we verify the expression exp which must have the same type as the function return type. \\
+
+\begin{equation}
+\small\frac
+    {\begin{array}{c}
+    \Gamma \cdot \varphi \cdot \emptyset[x_1 \mapsto (T_1, n+1, 1)] \cdots [x_N \mapsto (T_N, n+1, N)], \, n+1, \, N+1 \vdash dec* : \Gamma', \,n+1, \,off' \\
+    \text{ID} \notin \text{domtop}(\Gamma) \qquad 
+    \Gamma', \,1 \vdash stm* : void  \qquad
+    \Gamma', \, n+1\vdash \text{exp} : \text{type} \\
+    \Gamma \Vdash dec* : \varphi
+    \end{array}
+    }
+    {\Gamma, \, n, \, \text{off} \vdash \text{type} \quad \text{ID}(T_1\ x_1, \ldots,\ T_n \ x_N) = \text{\{dec* stm* exp\}} : \Gamma[\text{ID} \mapsto (T_1 \times \cdots \times T_N \rightarrow \text{type}, \, n, \, \text{off})], \, n, \, \text{off}+1}
+\end{equation}
+
+\subsubsection{funDec Previsit}
+We add the function signature to $\Gamma$ (nesting and offset are not important at this stage because they will be set during the declarations verification). \\
+\begin{equation}
+\large\frac
+    {   }
+    {\Gamma \Vdash \text{type} \quad 
+    \text{ID}(T_1\ x_1, \ldots,\ T_n \ x_N) = \text{exp} : 
+    \Gamma[\text{ID} \mapsto (T_1 \times \cdots \times T_N \rightarrow \text{type}, \, 0, \, 0]}
+\end{equation}
+
+\subsection{stm : $\Gamma,\ n\vdash void$}
+
+\subsubsection{stmAssign}
+\begin{equation}
+\frac
+    {\Gamma(\text{ID}) = (\text{type}, \, n', \, \text{off}) \quad \Gamma, \, n \vdash \text{exp} : \text{type}}
+    {\Gamma, \, n \vdash \text{ID} = \text{exp} : \text{void}}
+\end{equation}
+
+\subsubsection{stmFunCall}
+\begin{equation}
+\frac
+    {\Gamma(\text{ID}) = (T_1 \times \cdots \times T_N \rightarrow T, \, n', \, \text{off}) \quad \Gamma, \, n \vdash e_1 : T_1 \quad \cdots \quad \Gamma, \, n \vdash e_N : T_N}
+    {\Gamma, \, n \vdash \text{ID}(e_1, \, \ldots, \, e_N); \quad : \text{void}}
+\end{equation}
+
+\subsubsection{stmIfElse}
+\begin{equation}
+\frac
+    {\Gamma, \, n \vdash \text{exp} : \text{bool} \quad \Gamma, \, n \vdash \text{stm1} : \text{void} \quad \Gamma, \, n \vdash \text{stm2} : \text{void}}
+    {\Gamma, \, n \vdash \text{if}(\text{exp}) \; \text{stm1} \; \text{else} \; \text{stm2} : \text{void}}
+\end{equation}
+
+\subsubsection{stmIf}
+\begin{equation}
+\frac
+{\Gamma, \, n \vdash \text{exp} : \text{bool} \quad \Gamma, \, n \vdash \text{stm1} : \text{void}}
+{\Gamma, \, n \vdash \text{if}(\text{exp}) \; \text{stm1} \;  : \text{void}}
+\end{equation}
+
+\subsubsection{stmWhile}
+\begin{equation}
+\frac
+    {\Gamma, \, n \vdash \text{exp} : \text{bool} \quad \Gamma, \, n \vdash \text{stm} : \text{void}}
+    {\Gamma, \, n \vdash \text{while} \, (\text{exp}) \; \text{stm} : \text{void}}
+\end{equation}
+
+\subsubsection{stmBlock}
+\begin{equation}
+\frac{
+        \begin{array}{c}
+            \Gamma \cdot \varphi \cdot \emptyset, \, n+1, \, 1 \vdash \text{dec*}\ :\ \Gamma', \, n+1, \, \text{off} \\
+            \qquad \Gamma', \, n+1 \vdash \text{stm}^+\, :\, \text{void} \\
+            \Gamma\ \Vdash \text{dec*}\ :\ \varphi
+        \end{array}
+    }{
+        \Gamma, n \vdash \{\text{dec*} \\; \text{stm}^+\} : \text{void}
+    }
+\end{equation}
+
+\subsection{exp : $\Gamma, n \vdash type$}
+
+\subsubsection{expSingle}
+\begin{equation}
+\large \frac
+    {\Gamma, n \vdash exp : int}
+    {\Gamma,\ n \vdash \pm exp : int}
+\end{equation}
+
+\begin{equation}
+\large \frac
+{\Gamma, n \vdash exp : bool}
+{\Gamma,\ n \vdash\ ! exp : bool}
+\end{equation}
+
+\subsubsection{expMul}
+\begin{equation}
+\large \frac
+{\Gamma, n \vdash exp_1 : int \quad \Gamma,\ n\vdash exp_2 : int}
+{\Gamma,\ n \vdash\ exp_1 [*/] exp_2 : int}
+\end{equation}
+
+\subsubsection{expSum}
+\begin{equation}
+\large \frac
+{\Gamma, n \vdash exp_1 : int \quad \Gamma,\ n\vdash exp_2 : int}
+{\Gamma,\ n \vdash\ exp_1 \pm exp_2 : int}
+\end{equation}
+
+\subsubsection{expComp}
+\begin{equation}
+\large \frac
+{\Gamma, n \vdash exp_1 : int \quad \Gamma,\ n\vdash exp_2 : int}
+{\Gamma,\ n \vdash\ exp_1 ('>' | '<' | '>=' | '<=') exp_2 : bool}
+\end{equation}
+
+\subsubsection{expEq}
+\begin{equation}
+\large \frac
+{\Gamma, n \vdash exp_1 : type \quad \Gamma,\ n\vdash exp_2 : type}
+{\Gamma,\ n \vdash\ exp_1 ('==' | '!=') exp_2 : bool}
+\end{equation}
+
+\subsubsection{expAnd}
+\begin{equation}
+\large \frac
+{\Gamma, n \vdash exp_1 : bool \quad \Gamma,\ n\vdash exp_2 : bool}
+{\Gamma,\ n \vdash\ exp_1\ \&\&\ exp_2 : bool}
+\end{equation}
+
+\subsubsection{expOr}
+\begin{equation}
+\large \frac
+{\Gamma, n \vdash exp_1 : bool \quad \Gamma,\ n\vdash exp_2 : bool}
+{\Gamma,\ n \vdash\ exp_1\ ||\ exp_2 : bool}
+\end{equation}
+
+\subsubsection{expPar}
+\begin{equation}
+\large \frac
+{\Gamma, n \vdash exp : type}
+{\Gamma,\ n \vdash\ (exp) : type}
+\end{equation}
+
+\subsubsection{expNum}
+\begin{equation}
+\large \frac
+{}
+{\Gamma,\ n \vdash\ NUM : int}
+\end{equation}
+
+\subsubsection{expTrue}
+\begin{equation}
+\large \frac
+{}
+{\Gamma,\ n \vdash\ true : bool}
+\end{equation}
+
+\subsubsection{expFalse}
+\begin{equation}
+\large \frac
+{}
+{\Gamma,\ n \vdash\ false : bool}
+\end{equation}
+
+\subsubsection{expId}
+\begin{equation}
+\large \frac
+{\Gamma(ID) = (type,\ n,\ off) }
+{\Gamma,\ n \vdash\ ID : type}
+\end{equation}
+
+\subsubsection{expFunCall}
+\begin{equation}
+\large \frac
+{\Gamma(ID) = (T_1\times\dots\times T_N \to type,\ n,\ off)  \quad \Gamma,\ n\vdash e_1:T_1\ \dots \ \Gamma,\ n\vdash e_N:T_N}
+{\Gamma,\ n \vdash\ ID (e_1, \dots, e_N) : type}
+\end{equation}
+
+\subsubsection{expIfElse}
+\begin{equation}
+\large \frac
+{\Gamma,n \vdash exp : bool \quad \Gamma,n \vdash s1:void \quad \Gamma,n \vdash s2:void}
+{\Gamma,\ n \vdash\ \text{if(exp) s1 else s2 : type}}
+\end{equation}
+
+
+\subsubsection{ifElseBlock}
+\begin{equation}
+\small \frac
+{\begin{array}{c}
+    \Gamma \cdot \varphi \cdot \emptyset,\ n+1,\ 1 \ \vdash dec*\ :\ \Gamma',\ n+1,\ off' \qquad \Gamma',\ n+1\vdash stm* : void  \qquad   \Gamma',\ n+1\vdash exp\ :\ T \\
+    \Gamma\ \Vdash\ dec*\ :\ \varphi
+\end{array}
+}
+{\Gamma,\ n \vdash\ \text{ \{ dec* stm+ exp \} : T}}
+\end{equation}
+
+\end{document}
